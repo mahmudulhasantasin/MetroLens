@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: civiceye-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: INFERENCE_MAX_CONCURRENCY
+        value: "1"
+      - key: ORT_INTRA_OP_THREADS
+        value: "1"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "5"
+      - key: MODEL_NAME
+        value: yolov8s-pothole
+      - key: MODEL_VERSION
+        value: peterhdd/pothole-detection-yolov8@best.onnx
+      - key: TARGET_CLASS_ID
+        value: "0"
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.40"
+      - key: NMS_IOU_THRESHOLD
+        value: "0.45"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

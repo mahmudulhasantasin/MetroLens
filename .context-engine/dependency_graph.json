@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "planning",
+  "modules": {
+    "frontend": {
+      "depends_on": ["backend_api_v1", "supabase_auth"],
+      "forbidden_dependencies": ["supabase_service_role", "database_direct"]
+    },
+    "backend_api_v1": {
+      "depends_on": ["core_security", "services_detection", "services_reports", "services_admin", "db_models"]
+    },
+    "services_detection": {
+      "depends_on": ["services_image_validator", "onnxruntime_cpu", "db_models"]
+    },
+    "services_reports": {
+      "depends_on": ["services_image_validator", "services_storage", "db_models"]
+    },
+    "services_admin": {
+      "depends_on": ["db_models", "services_storage"]
+    }
+  }
+}

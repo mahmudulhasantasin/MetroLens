@@ -1,0 +1,42 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Next.js
+node_modules/
+.next/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+.vercel/
+npm-debug.log*
+
+# Model binaries & local test uploads
+backend/models/*.onnx
+backend/models/*.pt
+backend/models/*.pth
+*.onnx
+tmp/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

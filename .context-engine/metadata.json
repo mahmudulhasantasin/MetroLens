@@ -1,0 +1,31 @@
+{
+  "project_name": "CivicEye AI",
+  "phase": "phase_1_1_technical_validation_complete",
+  "updated_at": "2026-12-04T00:54:00+06:00",
+  "environment": {
+    "os": "windows",
+    "python": "3.14.4",
+    "python_314_wheels_verified": true,
+    "docker_container_python": "3.12-slim",
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "git": "2.52.0.windows.1",
+    "onnxruntime_installed": "1.30.0",
+    "docker_installed": false,
+    "uv_installed": false,
+    "uvx_installed": false,
+    "serena_mcp_configured": false,
+    "mcp_config_path": "C:\\Users\\tasin\\.gemini\\config\\mcp_config.json"
+  },
+  "validated_ai_model": {
+    "primary": "vinothvikas1987/pothole-detection-yolov8",
+    "artifact": "best.onnx",
+    "input": "images [1, 3, 640, 640] float32",
+    "output": "output0 [1, 9, 8400] float32",
+    "target_class_id": 3,
+    "fallback": "peterhdd/pothole-detection-yolov8"
+  },
+  "open_gates": [
+    "user_final_plan_approval"
+  ]
+}

@@ -1,0 +1,24 @@
+# Third-Party Attribution & Licensing Notices
+
+CivicEye AI source code is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE`). CivicEye AI's AGPL-3.0 license applies only to CivicEye AI's original source code and does not claim to cover, override, or relicense third-party models, datasets, libraries, or map tiles.
+
+## 1. Pothole Detection Model
+- **Active Default Source**: [`peterhdd/pothole-detection-yolov8`](https://huggingface.co/peterhdd/pothole-detection-yolov8) (`best.onnx`), fine-tuned on Ultralytics YOLOv8s (`8.4.7`), trained on [`Ryukijano/Pothole-detection-Yolov8`](https://huggingface.co/datasets/Ryukijano/Pothole-detection-Yolov8).
+- **Alternative RDD Source**: [`vinothvikas1987/pothole-detection-yolov8`](https://huggingface.co/vinothvikas1987/pothole-detection-yolov8) (`best.onnx`), fine-tuned on Ultralytics YOLOv8s (`8.4.12`).
+- **Documented Provenance Discrepancy**:
+  - Both Hugging Face model cards declare `Apache-2.0` (no standalone `LICENSE` file is included in those repositories).
+  - Both embedded ONNX artifact metadata headers (`best.onnx`) declare `AGPL-3.0 License (https://ultralytics.com/license)` with `author: Ultralytics`.
+  - Embedded ONNX metadata is preserved untouched.
+
+## 2. Training Dataset Attribution
+- **Ryukijano/Pothole-detection-Yolov8** (used by `peterhdd/pothole-detection-yolov8`):
+  - Source: [`Ryukijano/Pothole-detection-Yolov8`](https://huggingface.co/datasets/Ryukijano/Pothole-detection-Yolov8) (exported from Roboflow Universe `project-ssayl/potholes-detection-d4rma/dataset/1`).
+  - Documented provenance: Hugging Face dataset metadata specifies `openrail`, while `data.yaml` specifies `CC BY 4.0`.
+- **RDD2022 (Road Damage Dataset 2022)** (used by `vinothvikas1987/pothole-detection-yolov8`):
+  - *Arya, D., Maeda, H., Ghosh, S. K., Toshniwal, D., Omata, H., Kashiyama, T., & Sekimoto, Y. (2022). RDD2022: A multi-national image dataset for automatic Road Damage Detection. arXiv preprint arXiv:2209.08538.*
+  - Distributed under Creative Commons Attribution (`CC BY 4.0`) / ShareAlike (`CC BY-SA 4.0` on certain mirrors).
+
+## 3. Map Tiles & Open-Source Dependencies
+- **Map Data**: © OpenStreetMap contributors (`Open Database License 1.0` / `ODbL`).
+- **Map Rendering**: Leaflet (`BSD-2-Clause`).
+- **Runtime Libraries**: FastAPI (`MIT`), Pydantic (`MIT`), SQLAlchemy (`MIT`), ONNX Runtime (`MIT`), Pillow (`HPND`), NumPy (`BSD-3-Clause`), OpenCV (`Apache-2.0`), Next.js (`MIT`), shadcn/ui (`MIT`).
