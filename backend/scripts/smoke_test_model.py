@@ -25,7 +25,7 @@ SMOKE_DIR = Path(
 def _download(url: str, dest: Path) -> Path:
     if dest.exists() and dest.stat().st_size > 0:
         return dest
-    req = urllib.request.Request(url, headers={"User-Agent": "CivicEye-SmokeTest/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "MetroLens-SmokeTest/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as f:
         f.write(r.read())
     return dest

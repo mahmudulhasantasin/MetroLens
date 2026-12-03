@@ -24,7 +24,7 @@ def download_model(dest: Path | None = None) -> Path:
         return target
 
     print(f"Downloading model from {MODEL_URL} -> {target}")
-    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "CivicEye-Setup/1.0"})
+    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "MetroLens-Setup/1.0"})
     hasher = hashlib.sha256()
     total = 0
     tmp_path = target.with_suffix(".onnx.tmp")

@@ -1,11 +1,11 @@
-# CivicEye AI — Project Structure
+# MetroLens — Project Structure
 
 ## 1. Repository Layout
 
 ```text
 civicProject/
 ├── AGENTS.md                         # Project working rules & architecture context
-├── LICENSE                           # GNU AGPL-3.0 license for CivicEye AI code
+├── LICENSE                           # GNU AGPL-3.0 license for MetroLens code
 ├── THIRD_PARTY_NOTICES.md            # Third-party model, dataset, and OSM notices
 ├── README.md                         # Project introduction, setup, and attribution
 ├── render.yaml                       # Render Free Web Service blueprint

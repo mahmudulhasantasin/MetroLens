@@ -1,4 +1,4 @@
-# CivicEye AI — Phase 1.1 Technical Validation Report
+# MetroLens — Phase 1.1 Technical Validation Report
 
 **Date**: 2026-12-04  
 **Status**: Validation Complete (Pre-Implementation Gate)
@@ -37,7 +37,7 @@ Three publicly accessible Hugging Face **object-detection** (bounding-box, not s
 ### 2.3 Recommendation
 - **Primary Selected Model**: **`vinothvikas1987/pothole-detection-yolov8` (`best.onnx`, filtered to class `3: Pothole`)**.
   - *Why*: Publicly downloadable, trained on 26,869 RDD images, documented per-class pothole metrics (`mAP50=0.782`), `392–473 ms` local CPU dummy pass, and verified **`~162 MB` peak RSS** (`~49 MB` baseline -> `~101.5 MB` loaded -> `~162 MB` post-inference with `intra_op_num_threads=1`, `enable_mem_pattern=False`).
-  - *Licensing Audit*: HF model card declares `apache-2.0` (no `LICENSE` file in repo), whereas embedded ONNX metadata written by Ultralytics `8.4.12` states `AGPL-3.0`, and RDD2022 training data is `CC BY 4.0`. Per Ultralytics' terms, the `.onnx` derivative remains subject to **AGPL-3.0**; suitable for CivicEye AI when published open-source under **AGPL-3.0** with full attribution (never stripping ONNX metadata). For permissive MIT-only repos, `KovD3v/potHoles` (`MIT`) is the fallback.
+  - *Licensing Audit*: HF model card declares `apache-2.0` (no `LICENSE` file in repo), whereas embedded ONNX metadata written by Ultralytics `8.4.12` states `AGPL-3.0`, and RDD2022 training data is `CC BY 4.0`. Per Ultralytics' terms, the `.onnx` derivative remains subject to **AGPL-3.0**; suitable for MetroLens when published open-source under **AGPL-3.0** with full attribution (never stripping ONNX metadata). For permissive MIT-only repos, `KovD3v/potHoles` (`MIT`) is the fallback.
 - **Fallback Model**: **`peterhdd/pothole-detection-yolov8` (`best.onnx`)** (identical YOLOv8s pipeline, single-class `[1, 5, 8400]`, also embeds Ultralytics `AGPL-3.0`), or **`KovD3v/potHoles`** (`MIT`).
 
 ---

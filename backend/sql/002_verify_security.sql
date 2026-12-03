@@ -1,4 +1,4 @@
--- CivicEye AI — Post-Migration Security Verification Queries
+-- MetroLens — Post-Migration Security Verification Queries
 -- Execute in Supabase SQL Editor after running 001_schema_and_rls.sql.
 
 -- 1. Verify RLS is enabled on all three application tables.

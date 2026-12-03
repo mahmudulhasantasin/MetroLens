@@ -1,7 +1,7 @@
-# CivicEye AI — Agent & Developer Working Instructions
+# MetroLens — Agent & Developer Working Instructions
 
 ## Project Summary
-CivicEye AI is a civic infrastructure monitoring and road hazard reporting platform built as a modular monolith:
+MetroLens is a civic infrastructure monitoring and road hazard reporting platform built as a modular monolith:
 - **Frontend (`frontend/`)**: Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Leaflet + OpenStreetMap.
 - **Backend (`backend/`)**: FastAPI, Pydantic v2, SQLAlchemy, ONNX Runtime (CPU), Supabase Python/Storage client.
 - **Platform**: Supabase (PostgreSQL + RLS, Auth with JWKS/JWT, Private Storage bucket `report-images`).

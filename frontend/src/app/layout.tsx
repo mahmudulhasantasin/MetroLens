@@ -4,9 +4,9 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "CivicEye AI — Road Hazard Reporting & Monitoring",
+  title: "MetroLens — See Your City. Improve Your City.",
   description:
-    "AI-assisted road hazard reporting with ONNX pothole detection, human confirmation, and public OpenStreetMap visibility.",
+    "AI-Powered Urban Intelligence Platform for road hazard reporting, ONNX pothole detection, and public OpenStreetMap visibility.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
           <footer className="mt-12 border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
             <div className="mx-auto max-w-7xl px-4">
-              CivicEye AI &middot; AGPL-3.0 Open Source &middot; Map tiles &copy; OpenStreetMap contributors &middot; AI pothole screening is advisory only.
+              MetroLens &middot; See Your City. Improve Your City. &middot; AGPL-3.0 Open Source &middot; Map tiles &copy; OpenStreetMap contributors &middot; AI pothole screening is advisory only.
             </div>
           </footer>
         </AuthProvider>

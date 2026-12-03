@@ -1,4 +1,4 @@
-# CivicEye AI — Project Overview
+# MetroLens — Project Overview
 
 ## 1. Problem Statement
 
@@ -9,7 +9,7 @@ Municipalities and urban citizens lack a fast, verifiable, and structured way to
 
 ## 2. Proposed Solution
 
-**CivicEye AI** is a web-based civic infrastructure monitoring and road hazard reporting platform designed as a modular monolith for a solo developer within a 48-hour hackathon window.
+**MetroLens** is a web-based civic infrastructure monitoring and road hazard reporting platform designed as a modular monolith for a solo developer within a 48-hour hackathon window.
 
 The platform pairs:
 1. **AI-assisted pothole pre-screening**: Citizens upload a road photograph; a FastAPI backend runs server-side ONNX Runtime object detection to identify potential potholes, returning bounding boxes and confidence scores.
@@ -53,4 +53,4 @@ The platform pairs:
 
 ## 6. Expected Impact & Hackathon Positioning
 
-CivicEye AI demonstrates how lightweight, CPU-friendly ONNX object detection can reduce friction in citizen hazard reporting while maintaining strict engineering discipline: verifiable AI predictions, secure Row Level Security (RLS), transparent limitations, and a genuinely deployed end-to-end product.
+MetroLens demonstrates how lightweight, CPU-friendly ONNX object detection can reduce friction in citizen hazard reporting while maintaining strict engineering discipline: verifiable AI predictions, secure Row Level Security (RLS), transparent limitations, and a genuinely deployed end-to-end product.

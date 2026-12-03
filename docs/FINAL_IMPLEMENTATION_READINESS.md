@@ -1,4 +1,4 @@
-# CivicEye AI — Final Implementation Readiness
+# MetroLens — Final Implementation Readiness
 
 **Date**: 2026-12-04  
 **Status**: Pre-Implementation Audits Complete — Awaiting Final Approval
@@ -13,7 +13,7 @@
   - Fallback: `peterhdd/pothole-detection-yolov8` (`best.onnx`, single-class `0`) or `KovD3v/potHoles` (`MIT`, non-Ultralytics).
 - **License Status**:
   - **Discrepancy Documented**: HF card says `apache-2.0`; embedded ONNX metadata (`Ultralytics 8.4.12`) states **`AGPL-3.0`**; RDD2022 dataset is **`CC BY 4.0`**.
-  - **Resolution**: Keep embedded ONNX metadata untouched, publish CivicEye AI as open-source under **AGPL-3.0** with full Ultralytics + RDD2022 attribution (zero Enterprise fee needed for open-source AGPL-3.0 compliance). *(If you strictly require MIT/Apache-2.0-only licensing, confirm switching to `KovD3v/potHoles`.)*
+  - **Resolution**: Keep embedded ONNX metadata untouched, publish MetroLens as open-source under **AGPL-3.0** with full Ultralytics + RDD2022 attribution (zero Enterprise fee needed for open-source AGPL-3.0 compliance). *(If you strictly require MIT/Apache-2.0-only licensing, confirm switching to `KovD3v/potHoles`.)*
 
 ---
 

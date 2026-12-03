@@ -38,9 +38,9 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="CivicEye AI API",
+        title="MetroLens API",
         version="1.0.0",
-        description="Civic infrastructure monitoring & ONNX pothole detection API.",
+        description="MetroLens — See Your City. Improve Your City. AI-Powered Urban Intelligence Platform.",
         lifespan=lifespan,
     )
 

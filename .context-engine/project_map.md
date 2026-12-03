@@ -1,4 +1,4 @@
-# Project Map — CivicEye AI
+# Project Map — MetroLens
 
 ## Existing Files (Planning Phase)
 - `AGENTS.md` — Working rules and boundaries

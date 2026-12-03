@@ -1,4 +1,4 @@
-# CivicEye AI — Architecture Decision Records (ADR)
+# MetroLens — Architecture Decision Records (ADR)
 
 ## ADR-001: Modular Monolith Over Microservices
 - **Date**: 2026-12-04
@@ -26,10 +26,10 @@
 
 ## ADR-004: Replacement of Blocked Primary Model With Verified YOLOv8s ONNX Model (AGPL-3.0 Open-Source)
 - **Date**: 2026-12-04
-- **Decision**: Replace `AMD-PAVS-AI/pothole-detection` (`HTTP 401`) with `vinothvikas1987/pothole-detection-yolov8` (`best.onnx`, class `3: Pothole`), release CivicEye AI open-source under **AGPL-3.0** with RDD2022 (`CC BY 4.0`) and Ultralytics attribution, and keep embedded ONNX metadata untouched. Keep `KovD3v/potHoles` (`MIT`) documented as the permissive-license alternative.
+- **Decision**: Replace `AMD-PAVS-AI/pothole-detection` (`HTTP 401`) with `vinothvikas1987/pothole-detection-yolov8` (`best.onnx`, class `3: Pothole`), release MetroLens open-source under **AGPL-3.0** with RDD2022 (`CC BY 4.0`) and Ultralytics attribution, and keep embedded ONNX metadata untouched. Keep `KovD3v/potHoles` (`MIT`) documented as the permissive-license alternative.
 - **Context**: `vinothvikas1987/pothole-detection-yolov8` HF card tags `apache-2.0`, while embedded ONNX metadata (`Ultralytics 8.4.12`) states `AGPL-3.0`. Per Ultralytics licensing, fine-tuned weights and ONNX exports remain subject to AGPL-3.0.
 - **Alternatives**: Using `KovD3v/potHoles` (`MIT`, slower `787 ms` CPU, no upstream mAP metrics) or purchasing an Ultralytics Enterprise license.
-- **Reason**: For an open-source hackathon submission, publishing CivicEye AI under AGPL-3.0 cleanly satisfies Ultralytics' copyleft terms at `$0` while keeping the best-documented pothole detector (`mAP50=0.782`, `392–473 ms` CPU, `~162 MB` ORT RSS).
+- **Reason**: For an open-source hackathon submission, publishing MetroLens under AGPL-3.0 cleanly satisfies Ultralytics' copyleft terms at `$0` while keeping the best-documented pothole detector (`mAP50=0.782`, `392–473 ms` CPU, `~162 MB` ORT RSS).
 - **Trade-offs**: Repo must remain AGPL-3.0 unless swapped later for an MIT/Apache-2.0 model.
 
 ## ADR-005: Zero-Cost Backend Hosting on Render Free (512 MB / 0.1 CPU)

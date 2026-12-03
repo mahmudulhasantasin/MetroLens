@@ -1,6 +1,6 @@
 # Third-Party Attribution & Licensing Notices
 
-CivicEye AI source code is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE`). CivicEye AI's AGPL-3.0 license applies only to CivicEye AI's original source code and does not claim to cover, override, or relicense third-party models, datasets, libraries, or map tiles.
+MetroLens source code is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** (see `LICENSE`). MetroLens's AGPL-3.0 license applies only to MetroLens's original source code and does not claim to cover, override, or relicense third-party models, datasets, libraries, or map tiles.
 
 ## 1. Pothole Detection Model
 - **Active Default Source**: [`peterhdd/pothole-detection-yolov8`](https://huggingface.co/peterhdd/pothole-detection-yolov8) (`best.onnx`), fine-tuned on Ultralytics YOLOv8s (`8.4.7`), trained on [`Ryukijano/Pothole-detection-Yolov8`](https://huggingface.co/datasets/Ryukijano/Pothole-detection-Yolov8).

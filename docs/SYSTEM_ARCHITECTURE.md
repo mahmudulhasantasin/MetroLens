@@ -1,8 +1,8 @@
-# CivicEye AI — System Architecture
+# MetroLens — System Architecture
 
 ## 1. Architectural Pattern
 
-CivicEye AI follows a **modular monolith** architecture split cleanly into two deployable applications backed by Supabase managed services:
+MetroLens follows a **modular monolith** architecture split cleanly into two deployable applications backed by Supabase managed services:
 
 1. **Frontend (`frontend/`)**: Next.js App Router (TypeScript, Tailwind CSS, shadcn/ui, Leaflet/OpenStreetMap) deployed on **Vercel**. Responsible solely for presentation, Supabase client session handling, image preview/bounding-box overlay, and calling FastAPI over HTTPS.
 2. **Backend (`backend/`)**: Python FastAPI application deployed as a single container service. Owns all business logic, JWT verification, image validation, ONNX Runtime inference, state-transition enforcement, storage uploads/signed URLs, and analytics queries.

@@ -1,4 +1,4 @@
-# CivicEye AI — API Specification
+# MetroLens — API Specification
 
 Base URL prefix for application endpoints: `/api/v1`  
 Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in dev; configurable in prod).
@@ -24,7 +24,7 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ### `GET /health`
 - **Auth**: Public
-- **Response (`200 OK`)**: `{"status": "ok", "service": "civiceye-api"}`
+- **Response (`200 OK`)**: `{"status": "ok", "service": "metrolens-api"}`
 
 ### `GET /ready` (alias: `GET /health/ready`)
 - **Auth**: Public

@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Typed runtime settings for the CivicEye AI FastAPI backend."""
+    """Typed runtime settings for the MetroLens FastAPI backend."""
 
     model_config = SettingsConfigDict(
         env_file=".env",

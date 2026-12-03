@@ -1,4 +1,4 @@
-# CivicEye AI — Development Environment & Serena MCP Setup
+# MetroLens — Development Environment & Serena MCP Setup
 
 ## 1. Local Toolchain Status (Verified 2026-12-04)
 

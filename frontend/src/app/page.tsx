@@ -34,13 +34,16 @@ export default function LandingPage() {
         <div className="max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
             <Cpu className="h-3.5 w-3.5" />
-            Server-Side ONNX Pothole Screening + Human Verification
+            AI-Powered Urban Intelligence Platform
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-            Document Road Hazards. Verify Evidence. Map Safer Streets.
+            METROLENS
+            <span className="mt-2 block text-2xl font-semibold text-teal-700 sm:text-3xl">
+              See Your City. Improve Your City.
+            </span>
           </h1>
           <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
-            CivicEye AI helps citizens photograph road potholes, waterlogging, and roadside garbage, screen pothole imagery using server-side ONNX Runtime detection, pin exact GPS or map locations, and publish admin-verified hazards to an open public map.
+            MetroLens helps citizens photograph road potholes, waterlogging, and roadside garbage, screen pothole imagery using server-side ONNX Runtime detection, pin exact GPS or map locations, and publish admin-verified hazards to an open public map.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
@@ -119,7 +122,7 @@ export default function LandingPage() {
           <div>
             <p className="font-semibold">AI Detection Scope & Transparency</p>
             <p className="mt-1 text-amber-900">
-              AI screening detects potholes only and may miss hazards in low light, heavy rain, or glare. Garbage, waterlogging, and other issues are submitted manually without AI claims. Bounding-box severity estimates are transparent heuristics—not engineering assessments—and CivicEye AI does not claim automated government dispatch.
+              AI screening detects potholes only and may miss hazards in low light, heavy rain, or glare. Garbage, waterlogging, and other issues are submitted manually without AI claims. Bounding-box severity estimates are transparent heuristics—not engineering assessments—and MetroLens does not claim automated government dispatch.
             </p>
           </div>
         </div>

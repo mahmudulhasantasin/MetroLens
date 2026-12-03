@@ -66,7 +66,7 @@ async function requestJson<T>(
     throw new ApiClientError(
       503,
       "NETWORK_ERROR",
-      "Could not reach the CivicEye backend API. Verify NEXT_PUBLIC_API_BASE_URL or retry shortly."
+      "Could not reach the MetroLens backend API. Verify NEXT_PUBLIC_API_BASE_URL or retry shortly."
     );
   } finally {
     clearTimeout(timer);

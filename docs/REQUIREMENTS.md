@@ -1,4 +1,4 @@
-# CivicEye AI — Requirements Specification
+# MetroLens — Requirements Specification
 
 ## 1. Functional Requirements
 

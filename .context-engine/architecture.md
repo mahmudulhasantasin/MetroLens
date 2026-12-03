@@ -1,4 +1,4 @@
-# Architecture Snapshot — CivicEye AI
+# Architecture Snapshot — MetroLens
 
 - **Frontend (`frontend/`)**: Vercel-targeted Next.js App Router UI. Communicates with Supabase Auth (`anon` key) for login/session and FastAPI (`/api/v1/*`) via Bearer JWT for all detection, report, and admin flows. Leaflet + OpenStreetMap loaded client-side for public map and manual location picking.
 - **Backend (`backend/`)**: Containerized FastAPI app (`backend/Dockerfile`).

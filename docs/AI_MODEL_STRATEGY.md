@@ -1,4 +1,4 @@
-# CivicEye AI — AI Model Strategy & Verified Licensing
+# MetroLens — AI Model Strategy & Verified Licensing
 
 ## 1. Original Candidate Blocker & Verified Selection
 
@@ -21,7 +21,7 @@
 | **Upstream Framework (`Ultralytics/YOLOv8`)** | **AGPL-3.0** (or paid Ultralytics Enterprise) | Per Ultralytics licensing, fine-tuned weights and ONNX exports remain subject to AGPL-3.0 unless a paid Enterprise license is held. |
 | **RDD2022 Dataset (Alternative Model)** | **CC BY 4.0** (or CC BY-SA 4.0) | Applies when using `vinothvikas1987` (`Arya et al., arXiv:2209.08538`). |
 
-- **Audit Conclusion**: A Hugging Face model card tag (`apache-2.0`) does **not** override Ultralytics' upstream `AGPL-3.0` terms on derivative `.onnx` weights. We **do not** modify or strip the embedded ONNX metadata, and we release CivicEye AI open-source under **AGPL-3.0** without claiming our license covers third-party assets.
+- **Audit Conclusion**: A Hugging Face model card tag (`apache-2.0`) does **not** override Ultralytics' upstream `AGPL-3.0` terms on derivative `.onnx` weights. We **do not** modify or strip the embedded ONNX metadata, and we release MetroLens open-source under **AGPL-3.0** without claiming our license covers third-party assets.
 
 ### 1.4 Alternative & Fallback Models
 1. **Wide-Angle Dashcam/Drone Alternative**: `vinothvikas1987/pothole-detection-yolov8` (`best.onnx`, `42.68 MB`, 5 RDD classes -> `TARGET_CLASS_ID=3`).

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: civiceye-api
+    name: metrolens-api
     runtime: docker
     plan: free
     rootDir: backend

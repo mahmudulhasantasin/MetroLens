@@ -1,4 +1,4 @@
-# CivicEye AI — Local Verification & Smoke Test Results
+# MetroLens — Local Verification & Smoke Test Results
 
 **Date**: 2026-12-04  
 **Environment**: Windows, Python `3.14.4` (`backend/.venv`), `onnxruntime==1.32.0`, `intra_op_num_threads=1`, `enable_mem_pattern=False`.

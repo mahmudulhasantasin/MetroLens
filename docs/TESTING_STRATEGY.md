@@ -1,4 +1,4 @@
-# CivicEye AI — Testing Strategy
+# MetroLens — Testing Strategy
 
 ## 1. Testing Layers
 

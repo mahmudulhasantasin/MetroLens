@@ -33,7 +33,7 @@ export function Navbar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
             <Eye className="h-4 w-4" />
           </span>
-          <span>CivicEye AI</span>
+          <span className="font-bold tracking-wider">METROLENS</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">

@@ -1,4 +1,4 @@
-# Project Context — CivicEye AI
+# Project Context — MetroLens
 
 - **Phase**: MVP Implemented & Locally Verified (Pending Live Supabase/Render/Vercel Credentials & Deploy)
 - **License**: `AGPL-3.0` (`LICENSE` at root) with `THIRD_PARTY_NOTICES.md` attribution; third-party provenance discrepancies kept explicitly documented.

@@ -14,7 +14,7 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "civiceye-api"}
+    return {"status": "ok", "service": "metrolens-api"}
 
 
 def _readiness_payload(settings: Settings, detector: PotholeDetector) -> tuple[int, dict]:

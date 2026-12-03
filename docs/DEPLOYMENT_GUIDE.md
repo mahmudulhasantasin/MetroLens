@@ -1,4 +1,4 @@
-# CivicEye AI — Deployment Guide (Finalized)
+# MetroLens — Deployment Guide (Finalized)
 
 ## 1. Component Hosting Topology
 
@@ -63,7 +63,7 @@ ORT_INTRA_OP_THREADS=1
 
 ## 4. Production CORS & Verification Checklist
 
-1. Configure Render `CORS_ORIGINS` with the exact Vercel domain (e.g., `https://civiceye-ai.vercel.app`, comma-separated if preview/local origins are also needed).
+1. Configure Render `CORS_ORIGINS` with the exact Vercel domain (e.g., `https://metrolens.vercel.app`, comma-separated if preview/local origins are also needed).
 2. Set Vercel `NEXT_PUBLIC_API_BASE_URL` to the live `https://<service>.onrender.com` URL.
 3. Verify `GET /health` and `GET /ready` return `200 OK`, and verify real pothole inference + report upload end-to-end on the deployed URL.
 4. Confirm browser network/JS bundles contain zero `SUPABASE_SERVICE_ROLE_KEY` or `DATABASE_URL` values.

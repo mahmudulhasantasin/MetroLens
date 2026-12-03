@@ -1,8 +1,9 @@
-# CivicEye AI
+# METROLENS
 
-**AI-Powered Civic Infrastructure Monitoring & Road Hazard Reporting Platform**
+**See Your City. Improve Your City.**  
+*AI-Powered Urban Intelligence Platform*
 
-CivicEye AI enables citizens to photograph road hazards, run server-side ONNX Runtime pothole detection with human-in-the-loop confirmation, pin exact GPS or map locations, and submit structured reports. Verified hazards appear on a privacy-preserving public Leaflet/OpenStreetMap map while administrators review evidence and track real reporting analytics.
+MetroLens enables citizens to photograph road hazards, run server-side ONNX Runtime pothole detection with human-in-the-loop confirmation, pin exact GPS or map locations, and submit structured reports. Verified hazards appear on a privacy-preserving public Leaflet/OpenStreetMap map while administrators review evidence and track real reporting analytics.
 
 ## Key Capabilities
 
@@ -19,9 +20,9 @@ CivicEye AI enables citizens to photograph road hazards, run server-side ONNX Ru
 
 ## License & Third-Party Attribution
 
-- **CivicEye AI Source Code**: Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
+- **MetroLens Source Code**: Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
 - **Third-Party AI Model & Dataset Attribution**:
-  - Pothole detection ONNX weights: [`peterhdd/pothole-detection-yolov8`](https://huggingface.co/peterhdd/pothole-detection-yolov8) (`best.onnx`, YOLOv8s `8.4.7`; trained on `Ryukijano/Pothole-detection-Yolov8`), with [`vinothvikas1987/pothole-detection-yolov8`](https://huggingface.co/vinothvikas1987/pothole-detection-yolov8) documented as a wide-angle RDD alternative. Note on unresolved third-party provenance: the upstream Hugging Face model cards declare `Apache-2.0`, while the embedded ONNX artifact metadata declares `AGPL-3.0 License (https://ultralytics.com/license)` and no standalone `LICENSE` file is included in those repositories. CivicEye AI's AGPL-3.0 license covers CivicEye AI's own code and does not claim to override or relicense third-party assets. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+  - Pothole detection ONNX weights: [`peterhdd/pothole-detection-yolov8`](https://huggingface.co/peterhdd/pothole-detection-yolov8) (`best.onnx`, YOLOv8s `8.4.7`; trained on `Ryukijano/Pothole-detection-Yolov8`), with [`vinothvikas1987/pothole-detection-yolov8`](https://huggingface.co/vinothvikas1987/pothole-detection-yolov8) documented as a wide-angle RDD alternative. Note on unresolved third-party provenance: the upstream Hugging Face model cards declare `Apache-2.0`, while the embedded ONNX artifact metadata declares `AGPL-3.0 License (https://ultralytics.com/license)` and no standalone `LICENSE` file is included in those repositories. MetroLens's AGPL-3.0 license covers MetroLens's own code and does not claim to override or relicense third-party assets. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
   - Training dataset attribution: **RDD2022** (*Arya et al., "RDD2022: A multi-national image dataset for automatic Road Damage Detection", arXiv:2209.08538*), distributed under **CC BY 4.0** / **CC BY-SA 4.0**.
   - Map data attribution: **OpenStreetMap** contributors & **Leaflet**.
 

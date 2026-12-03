@@ -1,4 +1,4 @@
--- CivicEye AI — Supabase PostgreSQL Schema, Indexes, Triggers & RLS Policies
+-- MetroLens — Supabase PostgreSQL Schema, Indexes, Triggers & RLS Policies
 -- Run once in Supabase SQL Editor.
 
 create extension if not exists pgcrypto;

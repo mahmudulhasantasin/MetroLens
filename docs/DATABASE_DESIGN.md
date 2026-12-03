@@ -1,4 +1,4 @@
-# CivicEye AI — Database Design
+# MetroLens — Database Design
 
 ## 1. Entity Relationship Diagram
 

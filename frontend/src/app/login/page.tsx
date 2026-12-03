@@ -34,7 +34,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md py-10">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-slate-900">Sign in to CivicEye AI</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Sign in to MetroLens</h1>
         <p className="mt-1 text-sm text-slate-600">
           Access your citizen dashboard, run pothole screening, and track reports.
         </p>

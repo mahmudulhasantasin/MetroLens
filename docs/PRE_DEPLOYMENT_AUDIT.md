@@ -1,4 +1,4 @@
-# CivicEye AI — Pre-Deployment Production Audit
+# MetroLens — Pre-Deployment Production Audit
 
 **Date**: 2026-12-04  
 **Scope**: Codebase, model provenance/licensing, Render Free readiness, Supabase/API security, and Next.js integration audit (zero new features added; zero external services modified).
@@ -31,7 +31,7 @@ All 4 pre-deployment audit fixes identified in the initial audit have now been i
   - `PeterHdd/pothole-detection-yolo/LICENSE` and Hugging Face card tag declare **`Apache-2.0`**.
   - Embedded `best.onnx` metadata declares **`AGPL-3.0 License (https://ultralytics.com/license)`** (Ultralytics `8.4.7`).
   - `Ryukijano/Pothole-detection-Yolov8` Hugging Face YAML tags **`openrail`**, while its `data.yaml` declares **`CC BY 4.0`** (Roboflow Universe).
-- **Assessment**: CivicEye AI's `AGPL-3.0` [LICENSE](../LICENSE) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) properly disclose this discrepancy without stripping ONNX metadata or claiming AGPL-3.0 covers third-party assets. Add explicit attribution for **`Ryukijano/Pothole-detection-Yolov8` (`openrail` / `CC BY 4.0`, Roboflow `project-ssayl/potholes-detection-d4rma`)** in `THIRD_PARTY_NOTICES.md`.
+- **Assessment**: MetroLens's `AGPL-3.0` [LICENSE](../LICENSE) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) properly disclose this discrepancy without stripping ONNX metadata or claiming AGPL-3.0 covers third-party assets. Add explicit attribution for **`Ryukijano/Pothole-detection-Yolov8` (`openrail` / `CC BY 4.0`, Roboflow `project-ssayl/potholes-detection-d4rma`)** in `THIRD_PARTY_NOTICES.md`.
 
 ### 2.3 Preprocessing, Threshold, NMS & Coordinate Mapping
 - Verified in `backend/app/services/detection.py`:

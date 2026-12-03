@@ -1,4 +1,4 @@
-# CivicEye AI — Security and Privacy Architecture
+# MetroLens — Security and Privacy Architecture
 
 ## 1. Authentication & JWT Verification
 
