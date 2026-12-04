@@ -1,47 +1,53 @@
+"use client";
+
 import React from "react";
-import type { IssueType, ReportStatus, SeverityLevel, SeveritySource } from "@/lib/types";
+import { useLocale } from "@/components/LocaleProvider";
+import { Badge } from "@/components/ui/Badge";
+import {
+  REPORT_STATUS_MAP,
+  SEVERITY_META,
+  SEVERITY_SOURCE_LABELS,
+  type BadgeTone,
+} from "@/lib/constants";
+import type { IssueType, PriorityInfo, PriorityLevel, ReportStatus, SeverityLevel, SeveritySource } from "@/lib/types";
 
-const STATUS_STYLES: Record<ReportStatus, string> = {
-  pending: "bg-amber-100 text-amber-900 border-amber-200",
-  under_review: "bg-blue-100 text-blue-900 border-blue-200",
-  verified: "bg-teal-100 text-teal-900 border-teal-200",
-  resolved: "bg-emerald-100 text-emerald-900 border-emerald-200",
-  rejected: "bg-rose-100 text-rose-900 border-rose-200",
-};
-
-const SEVERITY_STYLES: Record<SeverityLevel, string> = {
-  low: "bg-slate-100 text-slate-700 border-slate-200",
-  medium: "bg-orange-100 text-orange-900 border-orange-200",
-  high: "bg-red-100 text-red-900 border-red-200",
+const PRIORITY_TONES: Record<PriorityLevel, BadgeTone> = {
+  low: "neutral",
+  medium: "info",
+  high: "orange",
+  critical: "rose",
 };
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
-  return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLES[status]}`}>
-      {status.replace("_", " ")}
-    </span>
-  );
+  const { t } = useLocale();
+  const meta = REPORT_STATUS_MAP[status];
+  const label = t.statuses[status] ?? meta?.label ?? status.replace(/_/g, " ");
+  return <Badge tone={meta?.tone ?? "neutral"}>{label}</Badge>;
 }
 
 export function SeverityBadge({ severity, source }: { severity: SeverityLevel; source: SeveritySource }) {
-  const sourceLabel =
-    source === "heuristic_bbox"
-      ? "Heuristic bbox"
-      : source === "admin_verified"
-        ? "Admin verified"
-        : "User provided";
+  const { t } = useLocale();
+  const sev = SEVERITY_META[severity] ?? { label: severity, tone: "neutral" as const };
+  const sourceLabel = SEVERITY_SOURCE_LABELS[source] ?? source;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${SEVERITY_STYLES[severity]}`}>
-      <span className="capitalize font-semibold">{severity}</span>
-      <span className="opacity-75">({sourceLabel})</span>
-    </span>
+    <Badge tone={sev.tone}>
+      <span>{t.severities[severity] ?? sev.label}</span>
+      <span className="font-normal opacity-80">({sourceLabel})</span>
+    </Badge>
   );
 }
 
 export function IssueTypeBadge({ issueType }: { issueType: IssueType }) {
+  const { t } = useLocale();
+  return <Badge tone="neutral">{t.categories[issueType] ?? issueType.replace(/_/g, " ")}</Badge>;
+}
+
+export function PriorityBadge({ priority }: { priority: PriorityInfo }) {
+  const { t } = useLocale();
   return (
-    <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize text-slate-800">
-      {issueType}
-    </span>
+    <Badge tone={PRIORITY_TONES[priority.level] ?? "neutral"}>
+      <span>{t.priorities[priority.level]}</span>
+      <span className="font-mono-data font-normal opacity-80">{priority.score}/100</span>
+    </Badge>
   );
 }

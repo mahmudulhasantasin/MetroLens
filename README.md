@@ -15,7 +15,7 @@ MetroLens is an open-source civic infrastructure monitoring platform that helps 
 [![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED)](backend/app/services/detection.py)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Storage-3ECF8E?logo=supabase&logoColor=white)](backend/sql/001_schema_and_rls.sql)
 
-**Repository:** [github.com/mahmudulhasantasin/MetroLens](https://github.com/mahmudulhasantasin/MetroLens) · **Deployment Status:** Local MVP Verified (Live Render/Vercel URLs Pending Setup)
+**Repository:** [github.com/mahmudulhasantasin/MetroLens](https://github.com/mahmudulhasantasin/MetroLens) · **Local Status:** Priorities 1–3 Implemented & Locally Verified (SQL Migrations `003`–`005` Awaiting Operator Approval)
 
 </div>
 
@@ -88,8 +88,9 @@ Every feature below is implemented and verified in the current repository:
 - **Bounding-Box Visualization & Confirmation**: Responsive SVG bounding-box overlay (`BboxOverlay`) scaled to image dimensions with explicit Confirm / Reject citizen controls.
 - **GPS & Interactive Map Pinning**: Browser Geolocation API capture or manual click-to-pin coordinate selection on Leaflet + OpenStreetMap (`LocationPickerMap`).
 - **Privacy-Preserving Public Issue Map**: Filterable Leaflet map (`/map`) displaying only `verified` and `resolved` hazards without exposing `user_id`, `admin_notes`, or private image URLs.
-- **Citizen Dashboard & Report Management**: Summary metrics (`/dashboard`), filterable report history (`/reports`), and report details (`/reports/[id]`) with citizen editing locked once status leaves `pending`.
-- **Admin Moderation & Live Analytics**: Role-protected admin queue (`/admin/reports`) with short-lived signed Storage URLs (`300s` TTL), state-machine-enforced status updates, and SQL-backed analytics (`/admin`).
+- **Citizen Dashboard & Report Management**: Summary metrics (`/dashboard`), filterable report history (`/reports`), report details (`/reports/[id]`) with append-only lifecycle timeline, rule-based priority explanation, resolution evidence preview, and citizen editing locked once status leaves `submitted`/`pending`.
+- **Admin Command Center & Moderation Lifecycle**: Role-protected overview (`/admin`) with live SQL counts, category/severity/area distributions, and ONNX telemetry; moderation queue (`/admin/reports`) enforcing `submitted → under_review → verified → in_progress → resolved` (or `rejected` with mandatory reason), private resolution evidence uploads, and `300s` signed URLs.
+- **Civic Intelligence & Bilingual Support**: Proximity duplicate check (`GET /api/v1/reports/check-duplicates`), authenticated public community confirmations (`POST`/`DELETE /api/v1/reports/{id}/verify`), explainable `rule_based` priority (`0–100`, explicitly labeled Not AI), non-official public Area Health Overview (`/api/v1/public/area-health`), deduplicated in-app notifications (`/api/v1/notifications`), and interactive `EN` / `বাংলা` (`Noto Sans Bengali`) UI switching.
 - **Supabase Authentication & Database Hardening**: JWT verification via JWKS (`ES256`/`RS256` with configurable `HS256` fallback), strict issuer/audience checks, and direct-write revocation on PostgreSQL tables for `anon`/`authenticated`.
 
 ---
@@ -347,15 +348,23 @@ FastAPI's interactive **Swagger UI** (`/docs`) and **OpenAPI schema** (`/openapi
 | `GET /ready` & `GET /health/ready` | Public | Checks PostgreSQL connectivity and ONNX model load state (`200` / `503`) |
 | `POST /api/v1/auth/verify` | Bearer JWT | Verifies token, ensures citizen profile exists, returns user role |
 | `GET /api/v1/public/stats` | Public | Real aggregate counts (`total`, `verified`, `resolved`) with zero PII |
+| `GET /api/v1/public/area-health` | Public | Area-level approved issue health summary with explicit methodology & non-official disclaimer |
 | `POST /api/v1/detection/potholes` | Bearer JWT | Validates uploaded image, runs ONNX inference, logs `detection_logs`, returns boxes |
-| `POST /api/v1/reports` | Bearer JWT | Re-validates image, hydrates `detection_log_id`, uploads to private Storage, creates `pending` report |
+| `POST /api/v1/reports` | Bearer JWT | Re-validates image, hydrates `detection_log_id`, uploads to private Storage, creates report |
+| `GET /api/v1/reports/check-duplicates` | Bearer JWT | Radius search for nearby active/approved matching-category reports (no PII) |
 | `GET /api/v1/reports/me` | Bearer JWT | Paginated user reports with status/type filters and summary counts |
-| `GET /api/v1/reports/public` | Public | Returns only `verified` and `resolved` hazards with no PII or image paths |
-| `GET /api/v1/reports/{report_id}` | Owner / Admin | Returns full report detail and a 300s signed Storage URL |
-| `PATCH /api/v1/reports/{report_id}` | Owner (`pending`) | Updates description, coordinates, or user severity while status is `pending` |
-| `GET /api/v1/admin/reports` | Admin | Searchable, filterable moderation queue |
-| `PATCH /api/v1/admin/reports/{report_id}/status` | Admin | Enforces valid state transitions, records notes, optional `admin_verified` severity |
-| `GET /api/v1/admin/analytics` | Admin | Live SQL aggregations across `reports` and `detection_logs` |
+| `GET /api/v1/reports/public` | Public (opt. Bearer) | Returns only `verified`, `in_progress`, and `resolved` hazards with no PII, priority, and verification counts |
+| `GET /api/v1/reports/{report_id}` | Owner / Admin | Returns full report detail, signed Storage URLs (`300s`), priority, and lifecycle history |
+| `GET /api/v1/reports/{report_id}/history` | Owner / Admin | Returns append-only status transition audit events |
+| `POST` / `DELETE /api/v1/reports/{report_id}/verify` | Bearer JWT | Records or removes authenticated citizen confirmation on public approved hazards |
+| `PATCH /api/v1/reports/{report_id}` | Owner (`submitted`/`pending`) | Updates description, area, coordinates, or user severity while awaiting review |
+| `GET /api/v1/notifications` | Bearer JWT | Owner-scoped paginated in-app notifications (`unread_count`, `items`) |
+| `PATCH /api/v1/notifications/{notification_id}/read` | Owner JWT | Marks an individual notification as read |
+| `POST /api/v1/notifications/read-all` | Bearer JWT | Marks all unread notifications for the authenticated user as read |
+| `GET /api/v1/admin/reports` | Admin | Searchable, filterable moderation queue (`status`, `issue_type`, `severity`, pagination) |
+| `PATCH /api/v1/admin/reports/{report_id}/status` | Admin | Enforces valid state transitions, mandatory rejection reasons, `report_status_history`, and notifications |
+| `POST /api/v1/admin/reports/{report_id}/resolution-evidence` | Admin | Uploads verified resolution evidence image to private Storage with notes & optional resolve transition |
+| `GET /api/v1/admin/analytics` | Admin | Live SQL aggregations across `reports`, severity/area distributions, recent activity, and `detection_logs` |
 
 ---
 
@@ -393,17 +402,19 @@ FastAPI's interactive **Swagger UI** (`/docs`) and **OpenAPI schema** (`/openapi
 
 ### Verified Local Checks (Run Against Current Codebase)
 - **Backend Unit & API Suite** (`backend/.venv/Scripts/python.exe -m pytest -v tests/unit tests/api`):
-  - **19 passed, 0 failed** (`5.02s`), covering image validation (magic bytes, oversized payload, pre-conversion oversized dimensions, `DecompressionBombError`), YOLOv8 letterbox/NMS/unscaling, heuristic severity, JWT verification (`HS256`/`RS256`, wrong `iss`, expired, invalid signature, missing config), anti-spoofing proxy rate limiting, citizen/admin/public API flows, and `severity_source`/`detection_log_id` integrity. *(API integration tests use SQLite `:memory:` with mocked Storage/detector overrides.)*
+  - **26 passed, 0 failed** (`6.43s`), covering image validation (magic bytes, oversized payload, pre-conversion oversized dimensions, `DecompressionBombError`), YOLOv8 letterbox/NMS/unscaling, heuristic severity, rule-based priority thresholds, JWT verification (`HS256`/`RS256`, wrong `iss`, expired, invalid signature, missing config), anti-spoofing proxy rate limiting, citizen/admin/public API flows, pre-`003` live schema compatibility, Priority 2 status history & resolution evidence validation, and Priority 3 duplicate checks, community verification, area health, and owner-scoped notifications. *(API integration tests use SQLite `:memory:` with mocked Storage/detector overrides.)*
 - **Frontend Static & Build Checks**:
   - `npx tsc --noEmit` (TypeScript): **exit 0**
   - `npm run lint` (`eslint src`): **exit 0**
-  - `npm run build` (`next build`): **exit 0** (`11/11` routes compiled on last build)
+  - `npm run build` (`next build`): **exit 0** (`11/11` routes compiled)
+  - `impeccable detect --json frontend/src`: **`[]` (zero findings)**
 - **10-Image ONNX Smoke Check** (`python scripts/smoke_test_model.py`):
   - **4/5** potholes detected, **0/5** non-pothole false positives, `1,209–1,524 ms` local CPU (`intra_op_num_threads=1`).
 
-### Not Yet Executed Locally
+### Pending Cloud / Live DB Actions
 - Docker image build (`backend/Dockerfile`) — `docker` CLI is not installed on the local development machine.
-- Live Supabase SQL execution (`001_schema_and_rls.sql`, `002_verify_security.sql`) and live Render Free `0.1 CPU / 512 MB` benchmark.
+- SQL Migrations `003_priority1_categories_and_area.sql`, `004_priority2_lifecycle_and_evidence.sql`, and `005_priority3_intelligence_and_notifications.sql` are saved as SQL files awaiting explicit operator review/execution against live Supabase (`001_schema_and_rls.sql` is applied; `002_verify_security.sql` passed).
+- Live Render (`https://metrolens-7ova.onrender.com`) and Vercel (`https://metrolens24.vercel.app`) host the `main` branch prior to local Priority 1–3 commits (which remain unpushed per instruction).
 
 ---
 

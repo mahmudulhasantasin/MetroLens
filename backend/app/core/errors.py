@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -44,6 +47,30 @@ def error_response(
     )
 
 
+class SafeExceptionMiddleware:
+    """ASGI middleware inside CORSMiddleware ensuring unhandled errors emit safe JSON + CORS."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        except Exception as exc:
+            path = scope.get("path", "")
+            method = scope.get("method", "")
+            logger.exception("Unhandled error on %s %s", method, path, exc_info=exc)
+            resp = error_response(
+                status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "INTERNAL_ERROR",
+                "An unexpected internal error occurred. Please retry shortly.",
+            )
+            await resp(scope, receive, send)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
@@ -64,4 +91,13 @@ def register_exception_handlers(app: FastAPI) -> None:
             "VALIDATION_ERROR",
             "Request validation failed.",
             {"errors": exc.errors()},
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_ERROR",
+            "An unexpected internal error occurred. Please retry shortly.",
         )

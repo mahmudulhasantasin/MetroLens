@@ -1,29 +1,55 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
+import { Copy } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BboxOverlay } from "@/components/BboxOverlay";
-import { IssueTypeBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
+import { useLocale } from "@/components/LocaleProvider";
+import { ReportTimeline } from "@/components/ReportTimeline";
+import { IssueTypeBadge, PriorityBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
+import {
+  AuthGate,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  FormField,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  Textarea,
+  useToast,
+} from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type { ReportDetail, SeverityLevel } from "@/lib/types";
+import { formatDateTime, formatTrackingId } from "@/lib/utils";
 
-export default function ReportDetailsPage() {
+const StaticLocationMap = dynamic(
+  () => import("@/components/LeafletMap").then((m) => m.StaticLocationMap),
+  { ssr: false, loading: () => <div className="h-52 animate-pulse rounded-xl bg-[var(--surface-subtle)]" /> }
+);
+
+function ReportDetailsContent() {
   const params = useParams<{ id: string }>();
-  const { token, profile, loading: authLoading } = useAuth();
+  const { token, profile } = useAuth();
+  const { t } = useLocale();
+  const { pushToast } = useToast();
 
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [editDesc, setEditDesc] = useState("");
+  const [editArea, setEditArea] = useState("");
   const [editSeverity, setEditSeverity] = useState<SeverityLevel>("medium");
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading || !token || !params.id) return;
+    if (!token || !params.id) return;
     let active = true;
     apiClient
       .getReportById(token, params.id)
@@ -31,6 +57,7 @@ export default function ReportDetailsPage() {
         if (!active) return;
         setReport(res);
         setEditDesc(res.description);
+        setEditArea(res.area_name ?? "");
         setEditSeverity(res.severity);
         setError(null);
       })
@@ -44,21 +71,21 @@ export default function ReportDetailsPage() {
     return () => {
       active = false;
     };
-  }, [authLoading, token, params.id]);
+  }, [token, params.id]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token || !report) return;
     setSaving(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await apiClient.updatePendingReport(token, report.id, {
         description: editDesc.trim(),
+        area_name: editArea.trim(),
         severity: editSeverity,
       });
       setReport(updated);
-      setNotice("Pending report updated.");
+      pushToast({ tone: "success", title: "Report updated" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed.");
     } finally {
@@ -66,41 +93,78 @@ export default function ReportDetailsPage() {
     }
   };
 
-  if (!authLoading && !token) {
+  if (loading) {
     return (
-      <div className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center">
-        <h1 className="text-xl font-bold text-slate-900">Sign in required</h1>
-        <Link href="/login" className="mt-4 inline-block rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">
-          Sign In
-        </Link>
+      <div className="mx-auto max-w-5xl space-y-6">
+        <Skeleton className="h-12 w-72" />
+        <div className="grid gap-6 md:grid-cols-2">
+          <Skeleton className="h-80" />
+          <Skeleton className="h-80" />
+        </div>
       </div>
     );
   }
 
-  if (loading) return <p className="text-sm text-slate-500">Loading report details...</p>;
-  if (error && !report) return <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>;
+  if (error && !report) {
+    return (
+      <div
+        role="alert"
+        className="mx-auto max-w-xl rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+      >
+        {error}
+      </div>
+    );
+  }
+
   if (!report) return null;
 
-  const canCitizenEdit = report.status === "pending" && profile?.user_id === report.user_id;
+  const shortId = formatTrackingId(report.id);
+  const canCitizenEdit =
+    (report.status === "pending" || report.status === "submitted") &&
+    profile?.user_id === report.user_id;
+
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(shortId);
+      pushToast({ tone: "success", title: `Copied ${shortId}` });
+    } catch {
+      pushToast({ tone: "error", title: "Clipboard copy failed" });
+    }
+  };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <IssueTypeBadge issueType={report.issue_type} />
-          <StatusBadge status={report.status} />
-          <SeverityBadge severity={report.severity} source={report.severity_source} />
-        </div>
-        <Link href="/reports" className="text-sm font-medium text-teal-700 hover:underline">
-          &larr; Back to My Reports
-        </Link>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader
+        title={`Report ${shortId}`}
+        description={`Reference UUID: ${report.id}`}
+        backHref="/reports"
+        backLabel="Back to My Reports"
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void copyId()}>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Copy Tracking ID
+          </Button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <IssueTypeBadge issueType={report.issue_type} />
+        <StatusBadge status={report.status} />
+        <SeverityBadge severity={report.severity} source={report.severity_source} />
+        {report.priority && <PriorityBadge priority={report.priority} />}
       </div>
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}
-      {notice && <div className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">{notice}</div>}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+        >
+          {error}
+        </div>
+      )}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="space-y-6 lg:col-span-3">
           {report.image_url ? (
             <BboxOverlay
               imageUrl={report.image_url}
@@ -108,86 +172,193 @@ export default function ReportDetailsPage() {
               detections={report.bounding_boxes}
             />
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-500">
-              Private image preview unavailable.
+            <div className="flex h-64 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-sm text-[var(--fg-muted)]">
+              Private evidence preview unavailable.
             </div>
           )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Submitted Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <p className="whitespace-pre-wrap text-[var(--fg)]">{report.description}</p>
+
+              <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Coordinates</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)} ({report.location_source.toUpperCase()})
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Area / Landmark</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--fg)]">{report.area_name || "Not specified"}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">AI Screening</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
+                    {report.ai_detected
+                      ? `Detected (${Math.round((report.ai_confidence ?? 0) * 100)}%)`
+                      : "Manual / No AI pothole box"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Citizen AI Confirmation</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
+                    {report.user_confirmed_ai === null
+                      ? "N/A (Manual)"
+                      : report.user_confirmed_ai
+                        ? "Confirmed by citizen"
+                        : "Rejected by citizen"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Submitted</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {formatDateTime(report.created_at)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Last Updated</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {formatDateTime(report.updated_at)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">Community Confirmations</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {report.verification_count ?? 0}
+                  </dd>
+                </div>
+              </dl>
+
+              {report.priority && (
+                <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--fg)]">{t.map.rulePriorityTitle}</span>
+                    <PriorityBadge priority={report.priority} />
+                  </div>
+                  {report.priority.reasons.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-4 text-[var(--fg-muted)]">
+                      {report.priority.reasons.map((reason, idx) => (
+                        <li key={idx}>{reason}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {report.admin_notes && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 dark:border-sky-800 dark:bg-sky-950/50">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-sky-900 dark:text-sky-200">
+                    Moderator Notes
+                  </p>
+                  <p className="mt-1 text-sm text-sky-950 dark:text-sky-100">{report.admin_notes}</p>
+                </div>
+              )}
+
+              {(report.resolution_image_url || report.resolution_notes) && (
+                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/80 dark:bg-emerald-950/40">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
+                      Resolution Evidence
+                    </p>
+                    {report.resolved_at && (
+                      <span className="font-mono-data text-xs text-emerald-800 dark:text-emerald-300">
+                        {formatDateTime(report.resolved_at)}
+                      </span>
+                    )}
+                  </div>
+                  {report.resolution_image_url && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={report.resolution_image_url}
+                      alt="Moderator resolution evidence"
+                      className="max-h-64 w-full rounded-lg border border-emerald-200 object-contain bg-slate-950 dark:border-emerald-800"
+                    />
+                  )}
+                  {report.resolution_notes && (
+                    <p className="text-sm text-emerald-950 dark:text-emerald-100">
+                      {report.resolution_notes}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {canCitizenEdit && (
+                <form onSubmit={handleSave} className="space-y-4 border-t border-[var(--border)] pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+                    Edit Submitted Report (Locked once under review)
+                  </p>
+                  <FormField id="edit-desc" label="Description" required>
+                    <Textarea
+                      id="edit-desc"
+                      rows={3}
+                      minLength={10}
+                      maxLength={2000}
+                      value={editDesc}
+                      onChange={(e) => setEditDesc(e.target.value)}
+                    />
+                  </FormField>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField id="edit-area" label="Area / Landmark">
+                      <Input
+                        id="edit-area"
+                        value={editArea}
+                        maxLength={120}
+                        onChange={(e) => setEditArea(e.target.value)}
+                      />
+                    </FormField>
+                    <FormField id="edit-severity" label="Severity">
+                      <Select
+                        id="edit-severity"
+                        value={editSeverity}
+                        onChange={(e) => setEditSeverity(e.target.value as SeverityLevel)}
+                      >
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                      </Select>
+                    </FormField>
+                  </div>
+                  <Button type="submit" loading={saving} size="sm">
+                    {saving ? "Saving..." : "Save Changes"}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 text-sm">
-          <div>
-            <p className="text-xs font-semibold uppercase text-slate-500">User Description</p>
-            <p className="mt-1 text-slate-900">{report.description}</p>
-          </div>
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Status Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ReportTimeline report={report} />
+            </CardContent>
+          </Card>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs">
-            <div>
-              <span className="text-slate-500">Coordinates</span>
-              <p className="font-medium text-slate-900">
-                {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)} ({report.location_source.toUpperCase()})
-              </p>
-            </div>
-            <div>
-              <span className="text-slate-500">AI Detection</span>
-              <p className="font-medium text-slate-900">
-                {report.ai_detected
-                  ? `Detected (${Math.round((report.ai_confidence ?? 0) * 100)}%)`
-                  : "No AI pothole box"}
-              </p>
-            </div>
-            <div>
-              <span className="text-slate-500">User AI Confirmation</span>
-              <p className="font-medium text-slate-900">
-                {report.user_confirmed_ai === null
-                  ? "N/A (Manual)"
-                  : report.user_confirmed_ai
-                    ? "Confirmed by citizen"
-                    : "Rejected by citizen"}
-              </p>
-            </div>
-            <div>
-              <span className="text-slate-500">Submitted</span>
-              <p className="font-medium text-slate-900">{new Date(report.created_at).toLocaleString()}</p>
-            </div>
-          </div>
-
-          {report.admin_notes && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-              <p className="text-xs font-semibold uppercase text-blue-900">Admin Verification Notes</p>
-              <p className="mt-1 text-sm text-blue-950">{report.admin_notes}</p>
-            </div>
-          )}
-
-          {canCitizenEdit && (
-            <form onSubmit={handleSave} className="space-y-3 border-t border-slate-200 pt-4">
-              <p className="text-xs font-semibold uppercase text-slate-600">Edit Pending Report</p>
-              <textarea
-                rows={2}
-                minLength={10}
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-              <select
-                value={editSeverity}
-                onChange={(e) => setEditSeverity(e.target.value as SeverityLevel)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
-            </form>
-          )}
+          <Card>
+            <CardHeader>
+              <CardTitle>Pinned Location</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StaticLocationMap latitude={report.latitude} longitude={report.longitude} />
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ReportDetailsPage() {
+  return (
+    <AuthGate nextPath="/reports" description="Sign in to view report evidence and moderation status.">
+      <ReportDetailsContent />
+    </AuthGate>
   );
 }

@@ -134,3 +134,17 @@ def require_admin(user: AuthenticatedUser = Depends(get_current_user)) -> Authen
     if user.role != "admin":
         raise AppError("FORBIDDEN", "Administrator role is required.", status.HTTP_403_FORBIDDEN)
     return user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
+) -> AuthenticatedUser | None:
+    """Resolve authenticated user when Bearer header is supplied, or None for anonymous callers."""
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        return get_current_user(credentials=credentials, settings=settings, db=db)
+    except AppError:
+        return None

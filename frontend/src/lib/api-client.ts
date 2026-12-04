@@ -1,14 +1,20 @@
 import type {
   AdminAnalyticsResponse,
   AdminReportsResponse,
+  AreaHealthResponse,
   AuthVerifyResponse,
+  CommunityVerificationResponse,
+  DuplicateCheckResponse,
   MyReportsResponse,
+  NotificationItem,
+  NotificationsResponse,
   PotholeDetectionResponse,
   PublicReportsResponse,
   PublicStatsResponse,
   ReportDetail,
   ReportStatus,
   SeverityLevel,
+  StatusHistoryItem,
 } from "./types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -93,15 +99,89 @@ export const apiClient = {
     return requestJson<PublicStatsResponse>("/api/v1/public/stats", { method: "GET" });
   },
 
-  getPublicReports(params: { issue_type?: string; status?: string; page?: number; page_size?: number } = {}) {
+  getAreaHealth() {
+    return requestJson<AreaHealthResponse>("/api/v1/public/area-health", { method: "GET" });
+  },
+
+  getPublicReports(
+    params: {
+      issue_type?: string;
+      status?: string;
+      severity?: string;
+      search?: string;
+      lat?: number;
+      lng?: number;
+      radius_km?: number;
+      page?: number;
+      page_size?: number;
+    } = {},
+    token?: string | null
+  ) {
     const qs = new URLSearchParams();
     if (params.issue_type) qs.set("issue_type", params.issue_type);
     if (params.status) qs.set("status", params.status);
+    if (params.severity) qs.set("severity", params.severity);
+    if (params.search) qs.set("search", params.search);
+    if (params.lat !== undefined) qs.set("lat", String(params.lat));
+    if (params.lng !== undefined) qs.set("lng", String(params.lng));
+    if (params.radius_km !== undefined) qs.set("radius_km", String(params.radius_km));
     if (params.page) qs.set("page", String(params.page));
     if (params.page_size) qs.set("page_size", String(params.page_size));
     const q = qs.toString();
     return requestJson<PublicReportsResponse>(`/api/v1/reports/public${q ? `?${q}` : ""}`, {
       method: "GET",
+      token: token ?? undefined,
+    });
+  },
+
+  checkDuplicates(
+    token: string,
+    params: { issue_type: string; lat: number; lng: number; radius_m?: number }
+  ) {
+    const qs = new URLSearchParams({
+      issue_type: params.issue_type,
+      lat: String(params.lat),
+      lng: String(params.lng),
+    });
+    if (params.radius_m) qs.set("radius_m", String(params.radius_m));
+    return requestJson<DuplicateCheckResponse>(`/api/v1/reports/check-duplicates?${qs.toString()}`, {
+      method: "GET",
+      token,
+    });
+  },
+
+  verifyPublicReport(token: string, reportId: string) {
+    return requestJson<CommunityVerificationResponse>(`/api/v1/reports/${reportId}/verify`, {
+      method: "POST",
+      token,
+    });
+  },
+
+  unverifyPublicReport(token: string, reportId: string) {
+    return requestJson<CommunityVerificationResponse>(`/api/v1/reports/${reportId}/verify`, {
+      method: "DELETE",
+      token,
+    });
+  },
+
+  getNotifications(token: string) {
+    return requestJson<NotificationsResponse>("/api/v1/notifications", {
+      method: "GET",
+      token,
+    });
+  },
+
+  markNotificationRead(token: string, notificationId: string) {
+    return requestJson<NotificationItem>(`/api/v1/notifications/${notificationId}/read`, {
+      method: "PATCH",
+      token,
+    });
+  },
+
+  markAllNotificationsRead(token: string) {
+    return requestJson<{ marked_read: number }>("/api/v1/notifications/read-all", {
+      method: "POST",
+      token,
     });
   },
 
@@ -125,11 +205,16 @@ export const apiClient = {
     });
   },
 
-  getMyReports(token: string, params: { status?: string; issue_type?: string; page?: number } = {}) {
+  getMyReports(
+    token: string,
+    params: { status?: string; issue_type?: string; search?: string; page?: number; page_size?: number } = {}
+  ) {
     const qs = new URLSearchParams();
     if (params.status) qs.set("status", params.status);
     if (params.issue_type) qs.set("issue_type", params.issue_type);
+    if (params.search) qs.set("search", params.search);
     if (params.page) qs.set("page", String(params.page));
+    if (params.page_size) qs.set("page_size", String(params.page_size));
     const q = qs.toString();
     return requestJson<MyReportsResponse>(`/api/v1/reports/me${q ? `?${q}` : ""}`, {
       method: "GET",
@@ -144,11 +229,19 @@ export const apiClient = {
     });
   },
 
+  getReportHistory(token: string, reportId: string) {
+    return requestJson<StatusHistoryItem[]>(`/api/v1/reports/${reportId}/history`, {
+      method: "GET",
+      token,
+    });
+  },
+
   updatePendingReport(
     token: string,
     reportId: string,
     body: {
       description?: string;
+      area_name?: string;
       latitude?: number;
       longitude?: number;
       location_source?: "gps" | "manual";
@@ -165,14 +258,24 @@ export const apiClient = {
 
   getAdminReports(
     token: string,
-    params: { status?: string; issue_type?: string; ai_detected?: string; search?: string; page?: number } = {}
+    params: {
+      status?: string;
+      issue_type?: string;
+      severity?: string;
+      ai_detected?: string;
+      search?: string;
+      page?: number;
+      page_size?: number;
+    } = {}
   ) {
     const qs = new URLSearchParams();
     if (params.status) qs.set("status", params.status);
     if (params.issue_type) qs.set("issue_type", params.issue_type);
+    if (params.severity) qs.set("severity", params.severity);
     if (params.ai_detected) qs.set("ai_detected", params.ai_detected);
     if (params.search) qs.set("search", params.search);
     if (params.page) qs.set("page", String(params.page));
+    if (params.page_size) qs.set("page_size", String(params.page_size));
     const q = qs.toString();
     return requestJson<AdminReportsResponse>(`/api/v1/admin/reports${q ? `?${q}` : ""}`, {
       method: "GET",
@@ -183,13 +286,22 @@ export const apiClient = {
   updateAdminReportStatus(
     token: string,
     reportId: string,
-    body: { status: ReportStatus; admin_notes?: string; severity?: SeverityLevel }
+    body: { status: ReportStatus; admin_notes?: string; reason?: string; severity?: SeverityLevel }
   ) {
     return requestJson<ReportDetail>(`/api/v1/admin/reports/${reportId}/status`, {
       method: "PATCH",
       token,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+    });
+  },
+
+  uploadResolutionEvidence(token: string, reportId: string, formData: FormData) {
+    return requestJson<ReportDetail>(`/api/v1/admin/reports/${reportId}/resolution-evidence`, {
+      method: "POST",
+      token,
+      body: formData,
+      timeoutMs: 45000,
     });
   },
 

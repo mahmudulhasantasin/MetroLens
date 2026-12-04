@@ -1,9 +1,34 @@
 export type UserRole = "citizen" | "admin";
-export type IssueType = "pothole" | "garbage" | "waterlogging" | "other";
+
+export type IssueType =
+  | "pothole"
+  | "waterlogging"
+  | "garbage"
+  | "broken_streetlight"
+  | "damaged_sidewalk"
+  | "road_sign_damage"
+  | "other";
+
 export type LocationSource = "gps" | "manual";
 export type SeverityLevel = "low" | "medium" | "high";
 export type SeveritySource = "heuristic_bbox" | "user_provided" | "admin_verified";
-export type ReportStatus = "pending" | "under_review" | "verified" | "resolved" | "rejected";
+export type ReportStatus =
+  | "pending"
+  | "submitted"
+  | "under_review"
+  | "verified"
+  | "in_progress"
+  | "resolved"
+  | "rejected";
+
+export type PriorityLevel = "low" | "medium" | "high" | "critical";
+
+export interface PriorityInfo {
+  score: number;
+  level: PriorityLevel;
+  source: "rule_based";
+  reasons: string[];
+}
 
 export interface AuthVerifyResponse {
   user_id: string;
@@ -38,11 +63,22 @@ export interface PotholeDetectionResponse {
   detections: DetectionItem[];
 }
 
+export interface StatusHistoryItem {
+  id: string;
+  previous_status: string;
+  new_status: string;
+  changed_by: string | null;
+  changed_by_label: string;
+  reason: string | null;
+  created_at: string;
+}
+
 export interface ReportDetail {
   id: string;
   user_id: string;
   issue_type: IssueType;
   description: string;
+  area_name?: string | null;
   image_url: string | null;
   latitude: number;
   longitude: number;
@@ -57,6 +93,14 @@ export interface ReportDetail {
   admin_notes: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  resolution_image_url?: string | null;
+  resolution_notes?: string | null;
+  resolved_by?: string | null;
+  resolved_at?: string | null;
+  verification_count?: number;
+  viewer_verified?: boolean;
+  priority?: PriorityInfo | null;
+  status_history?: StatusHistoryItem[];
   created_at: string;
   updated_at: string;
 }
@@ -66,6 +110,7 @@ export interface ReportSummaryCounts {
   pending: number;
   under_review: number;
   verified: number;
+  in_progress?: number;
   resolved: number;
   rejected: number;
 }
@@ -82,13 +127,18 @@ export interface PublicReportItem {
   id: string;
   issue_type: IssueType;
   description: string;
+  area_name?: string | null;
   latitude: number;
   longitude: number;
+  distance_km?: number | null;
   ai_detected: boolean;
   ai_confidence: number | null;
   severity: SeverityLevel;
   severity_source: SeveritySource;
-  status: "verified" | "resolved";
+  status: "verified" | "in_progress" | "resolved";
+  verification_count?: number;
+  viewer_verified?: boolean;
+  priority?: PriorityInfo | null;
   created_at: string;
   updated_at: string;
 }
@@ -106,6 +156,62 @@ export interface PublicStatsResponse {
   resolved_reports: number;
 }
 
+export interface DuplicateReportMatch {
+  id: string;
+  issue_type: IssueType;
+  status: ReportStatus;
+  severity: SeverityLevel;
+  area_name?: string | null;
+  description_excerpt: string;
+  distance_meters: number;
+  created_at: string;
+}
+
+export interface DuplicateCheckResponse {
+  matches: DuplicateReportMatch[];
+  radius_meters: number;
+}
+
+export interface CommunityVerificationResponse {
+  report_id: string;
+  verification_count: number;
+  viewer_verified: boolean;
+}
+
+export interface AreaHealthItem {
+  area_name: string;
+  total_approved: number;
+  active_issues: number;
+  resolved_issues: number;
+  high_severity_active: number;
+  resolution_rate_pct: number;
+  health_label: "Healthy" | "Watch" | "Needs Attention";
+}
+
+export interface AreaHealthResponse {
+  items: AreaHealthItem[];
+  methodology: string;
+  disclaimer: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  report_id: string;
+  title: string;
+  message: string;
+  previous_status?: string | null;
+  new_status: string;
+  is_read: boolean;
+  read_at?: string | null;
+  created_at: string;
+}
+
+export interface NotificationsResponse {
+  items: NotificationItem[];
+  unread_count: number;
+  total: number;
+}
+
 export interface AdminReportsResponse {
   items: ReportDetail[];
   total: number;
@@ -113,9 +219,29 @@ export interface AdminReportsResponse {
   page_size: number;
 }
 
+export interface AreaDistributionItem {
+  area_name: string;
+  total: number;
+  unresolved: number;
+}
+
+export interface RecentActivityItem {
+  id: string;
+  issue_type: IssueType;
+  status: ReportStatus;
+  severity: SeverityLevel;
+  area_name?: string | null;
+  description: string;
+  updated_at: string;
+}
+
 export interface AdminAnalyticsResponse {
+  total_reports: number;
   reports_by_status: Record<string, number>;
   reports_by_issue_type: Record<string, number>;
+  reports_by_severity: Record<string, number>;
+  area_distribution: AreaDistributionItem[];
+  recent_activity: RecentActivityItem[];
   ai_metrics: {
     total_inferences: number;
     avg_inference_time_ms: number | null;

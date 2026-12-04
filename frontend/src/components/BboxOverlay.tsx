@@ -26,7 +26,7 @@ export function BboxOverlay({
   const h = imageHeight || naturalSize?.h || 0;
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
+    <div className="relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-slate-950">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl}
@@ -37,13 +37,14 @@ export function BboxOverlay({
             setNaturalSize({ w: img.naturalWidth, h: img.naturalHeight });
           }
         }}
-        className="block h-auto w-full object-contain"
+        className="block max-h-[420px] w-full object-contain"
       />
       {w > 0 && h > 0 && detections.length > 0 && (
         <svg
           viewBox={`0 0 ${w} ${h}`}
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-label={`${detections.length} pothole detection bounding box overlay`}
         >
           {detections.map((det, idx) => {
             const bw = Math.max(1, det.bbox.x2 - det.bbox.x1);
@@ -59,7 +60,7 @@ export function BboxOverlay({
                   y={det.bbox.y1}
                   width={bw}
                   height={bh}
-                  fill="rgba(239, 68, 68, 0.12)"
+                  fill="rgba(239, 68, 68, 0.14)"
                   stroke="#ef4444"
                   strokeWidth={strokeW}
                 />

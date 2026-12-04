@@ -59,11 +59,11 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ---
 
-## 4. Public Statistics (Optional Landing Helper)
+## 4. Public Statistics & Area Health
 
 ### `GET /api/v1/public/stats`
 - **Auth**: Public
-- **Behavior**: Queries real aggregate counts from `reports` (verified/resolved counts and total submitted counts without exposing PII).
+- **Behavior**: Queries real aggregate counts from `reports` (`verified`/`in_progress`/`resolved` counts and total submitted counts without exposing PII).
 - **Response (`200 OK`)**:
 ```json
 {
@@ -72,6 +72,10 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
   "resolved_reports": 0
 }
 ```
+
+### `GET /api/v1/public/area-health`
+- **Auth**: Public
+- **Behavior**: Groups moderator-approved reports (`verified`, `in_progress`, `resolved`) by `area_name` and returns `active_issues`, `resolved_issues`, `high_severity_active`, `resolution_rate_pct`, `health_label` (`Healthy` | `Watch` | `Needs Attention`), explicit `methodology`, and a non-official civic `disclaimer`. Pending and rejected reports are excluded.
 
 ---
 
@@ -121,7 +125,8 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 - **Content-Type**: `multipart/form-data`
 - **Fields**:
   - `file`: image binary (validated identically to detection endpoint; stripped of EXIF before private Storage upload)
-  - `issue_type`: `pothole | garbage | waterlogging | other`
+  - `issue_type`: `pothole | waterlogging | garbage | broken_streetlight | damaged_sidewalk | road_sign_damage | other`
+  - `area_name`: optional string (up to 160 chars)
   - `description`: string (10–2000 chars)
   - `latitude`: float (`-90` to `90`)
   - `longitude`: float (`-180` to `180`)
@@ -130,7 +135,12 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
   - `severity_source`: `heuristic_bbox | user_provided`
   - `detection_log_id`: UUID | null (when provided for `pothole`, backend verifies `detection_logs.user_id == current_user.id`, hydrates server-computed `ai_detected`, `ai_confidence`, and `bounding_boxes` from the log rather than trusting client JSON, and links `detection_logs.report_id`)
   - `user_confirmed_ai`: boolean | null (required when `detection_log_id` has detections; `null` for non-AI issue types)
-- **Response (`201 Created`)**: Full `ReportDetail` schema with initial `status: "pending"`.
+- **Response (`201 Created`)**: Full `ReportDetail` schema with initial status (`submitted`, normalized cleanly alongside legacy `pending`) and transparent `rule_based` `priority` assessment.
+
+### `GET /api/v1/reports/check-duplicates`
+- **Auth**: Bearer JWT required
+- **Query Params**: `issue_type`, `lat`, `lng`, `radius_m` (default `150`, bounds `25..2000`)
+- **Behavior**: Returns non-rejected nearby reports matching `issue_type` within `radius_m` with `distance_meters` and excerpt only (zero reporter PII or private photo URLs).
 
 ### `GET /api/v1/reports/me`
 - **Auth**: Bearer JWT required
@@ -154,76 +164,64 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 ```
 
 ### `GET /api/v1/reports/public`
-- **Auth**: Public (no token required)
-- **Behavior**: Returns **only** reports where `status IN ('verified', 'resolved')`. Strips `user_id`, `image_path`, `admin_notes`, and `reviewed_by`.
-- **Query Params**: `issue_type` (optional), `status` (`verified | resolved`, optional), `min_lat`, `max_lat`, `min_lng`, `max_lng` (optional viewport bounds), `page` (default `1`), `page_size` (default `50`, max `100`).
+- **Auth**: Public (optional Bearer JWT to hydrate `viewer_verified`)
+- **Behavior**: Returns **only** reports where `status IN ('verified', 'in_progress', 'resolved')`. Strips `user_id`, `image_path`, `resolution_image_path`, `resolution_notes`, `admin_notes`, and `reviewed_by`. Includes batched `verification_count`, optional `viewer_verified`, and transparent `rule_based` `priority`.
+- **Query Params**: `issue_type` (optional), `status` (`verified | in_progress | resolved`, optional), `severity` (`low | medium | high`), `search`, `lat`, `lng`, `radius_km`, `min_lat`, `max_lat`, `min_lng`, `max_lng`, `page` (default `1`), `page_size` (default `50`, max `100`).
 - **Response (`200 OK`)**: Paginated list of `PublicReportItem`.
 
 ### `GET /api/v1/reports/{report_id}`
 - **Auth**: Bearer JWT required (`owner` or `admin`)
-- **Behavior**: Returns full `ReportDetail` including a short-lived signed `image_url` (`300s` TTL). Returns `403` if another citizen requests it.
+- **Behavior**: Returns full `ReportDetail` including short-lived signed `image_url` (`300s` TTL), `resolution_image_url` (`300s` TTL when present), `verification_count`, `priority` (`rule_based`), and append-only `status_history` (with moderator UUID omitted for non-admin owners). Returns `403` if another citizen requests it.
+
+### `GET /api/v1/reports/{report_id}/history`
+- **Auth**: Bearer JWT required (`owner` or `admin`)
+- **Behavior**: Returns ordered status transition events from `report_status_history`.
+
+### `POST /api/v1/reports/{report_id}/verify` & `DELETE /api/v1/reports/{report_id}/verify`
+- **Auth**: Bearer JWT required
+- **Behavior**: Allows authenticated citizens/moderators to confirm or withdraw confirmation on `verified` / `in_progress` public reports. Duplicate votes return `409 Conflict` (`ALREADY_VERIFIED`). Pending/rejected/resolved reports cannot be verified (`409 Conflict`).
 
 ### `PATCH /api/v1/reports/{report_id}`
 - **Auth**: Bearer JWT required (`owner` only)
-- **Constraint**: Allowed **only** while `status == 'pending'`; otherwise returns `409 Conflict`.
-- **Request JSON** (all optional):
-```json
-{
-  "description": "Updated pothole description near crosswalk",
-  "latitude": 23.7808,
-  "longitude": 90.4071,
-  "location_source": "manual",
-  "severity": "high"
-}
-```
+- **Constraint**: Allowed **only** while `status IN ('pending', 'submitted')`; otherwise returns `409 Conflict`.
+- **Request JSON** (all optional): `description`, `area_name`, `latitude`, `longitude`, `location_source`, `severity`.
 - **Response (`200 OK`)**: Updated `ReportDetail`.
 
 ---
 
-## 7. Admin Endpoints
+## 7. In-App Notifications
+
+### `GET /api/v1/notifications`
+- **Auth**: Bearer JWT required (owner-scoped)
+- **Query Params**: `page` (`>= 1`), `page_size` (`1..50`)
+- **Response (`200 OK`)**: `{"items": [...], "unread_count": 0, "total": 0}`
+
+### `PATCH /api/v1/notifications/{notification_id}/read`
+- **Auth**: Bearer JWT required (owner-only; returns `403 Forbidden` for another user's notification)
+- **Response (`200 OK`)**: Updated `NotificationItem`.
+
+### `POST /api/v1/notifications/read-all`
+- **Auth**: Bearer JWT required
+- **Response (`200 OK`)**: `{"marked_read": <int>}`
+
+---
+
+## 8. Admin Endpoints
 
 ### `GET /api/v1/admin/reports`
 - **Auth**: Bearer JWT + `role == 'admin'` (`403 Forbidden` otherwise)
-- **Query Params**: `status`, `issue_type`, `ai_detected` (`true|false`), `search` (matches description), `page`, `page_size`.
-- **Response (`200 OK`)**: Paginated `AdminReportList` (includes `user_id` and moderation metadata).
+- **Query Params**: `status`, `issue_type`, `severity`, `ai_detected` (`true|false`), `search`, `page`, `page_size`.
+- **Response (`200 OK`)**: Paginated `AdminReportsResponse` with batched signed URLs, `verification_count`, and `priority`.
 
 ### `PATCH /api/v1/admin/reports/{report_id}/status`
 - **Auth**: Bearer JWT + `role == 'admin'`
-- **Request JSON**:
-```json
-{
-  "status": "verified",
-  "admin_notes": "Confirmed pothole hazard on main lane.",
-  "severity": "high"
-}
-```
-- **Behavior**: Validates transition against allowed state machine (returns `409 Conflict` on invalid transition). If `severity` is provided, sets `severity_source = 'admin_verified'`. Records `reviewed_by` and `reviewed_at`.
-- **Response (`200 OK`)**: Updated `AdminReportDetail`.
+- **Behavior**: Enforces valid transition state machine, requires mandatory reason (`>= 3` chars) when `status == 'rejected'`, updates `admin_verified` severity when supplied, records append-only `report_status_history`, and creates a deduplicated owner notification.
+
+### `POST /api/v1/admin/reports/{report_id}/resolution-evidence`
+- **Auth**: Bearer JWT + `role == 'admin'`
+- **Content-Type**: `multipart/form-data` (`file`, `resolution_notes`, `mark_resolved` default `true`)
+- **Behavior**: Validates uploaded image in memory, strips EXIF, uploads to private `resolutions/{report_id}/...` bucket key, optionally marks `resolved` (validating prior state), records audit history + owner notification.
 
 ### `GET /api/v1/admin/analytics`
 - **Auth**: Bearer JWT + `role == 'admin'`
-- **Response (`200 OK`)**: Real SQL aggregates from `reports` and `detection_logs`:
-```json
-{
-  "reports_by_status": {
-    "pending": 0,
-    "under_review": 0,
-    "verified": 0,
-    "resolved": 0,
-    "rejected": 0
-  },
-  "reports_by_issue_type": {
-    "pothole": 0,
-    "garbage": 0,
-    "waterlogging": 0,
-    "other": 0
-  },
-  "ai_metrics": {
-    "total_inferences": 0,
-    "avg_inference_time_ms": null,
-    "ai_detected_reports": 0,
-    "user_confirmed_ai_reports": 0
-  },
-  "daily_counts": []
-}
-```
+- **Response (`200 OK`)**: Live SQL aggregations (`total_reports`, `reports_by_status`, `reports_by_issue_type`, `reports_by_severity`, `area_distribution`, `recent_activity`, `ai_metrics`, `daily_counts`).

@@ -2,19 +2,33 @@
 
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
+import { ISSUE_CATEGORY_MAP, REPORT_STATUS_MAP } from "@/lib/constants";
 import type { PublicReportItem } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_CENTER: [number, number] = [23.7808, 90.4071];
 
 interface PublicMapProps {
   reports: PublicReportItem[];
+  selectedId?: string | null;
+  onSelectReport?: (report: PublicReportItem) => void;
   heightClass?: string;
 }
 
-export function PublicHazardMap({ reports, heightClass = "h-[520px]" }: PublicMapProps) {
+export function PublicHazardMap({
+  reports,
+  selectedId,
+  onSelectReport,
+  heightClass = "h-[560px]",
+}: PublicMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const onSelectRef = useRef(onSelectReport);
+
+  useEffect(() => {
+    onSelectRef.current = onSelectReport;
+  }, [onSelectReport]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -47,56 +61,70 @@ export function PublicHazardMap({ reports, heightClass = "h-[520px]" }: PublicMa
 
     const bounds: [number, number][] = [];
     for (const r of reports) {
-      const color = r.status === "resolved" ? "#059669" : r.severity === "high" ? "#dc2626" : "#0f766e";
+      const isSelected = r.id === selectedId;
+      const catColor = ISSUE_CATEGORY_MAP[r.issue_type]?.markerColor ?? "#0f766e";
+      const fillColor =
+        r.status === "resolved" ? "#059669" : r.severity === "high" ? "#dc2626" : catColor;
+
       const marker = L.circleMarker([r.latitude, r.longitude], {
-        radius: 9,
-        fillColor: color,
-        color: "#ffffff",
-        weight: 2,
+        radius: isSelected ? 12 : 9,
+        fillColor,
+        color: isSelected ? "#0f172a" : "#ffffff",
+        weight: isSelected ? 3 : 2,
         opacity: 1,
-        fillOpacity: 0.9,
+        fillOpacity: 0.92,
       });
 
-      const safeDesc = r.description
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-      const aiNote = r.ai_detected
-        ? `AI Detected (${Math.round((r.ai_confidence ?? 0) * 100)}%)`
-        : "Manual Citizen Report";
-
-      marker.bindPopup(`
-        <div style="min-width:210px;font-family:system-ui,sans-serif;">
-          <div style="font-weight:700;text-transform:capitalize;margin-bottom:4px;">${r.issue_type} — ${r.status}</div>
-          <div style="font-size:12px;color:#475569;margin-bottom:6px;">${safeDesc}</div>
-          <div style="font-size:11px;color:#0f172a;">
-            <strong>Severity:</strong> ${r.severity} (${r.severity_source.replace("_", " ")})<br/>
-            <strong>Source:</strong> ${aiNote}<br/>
-            <strong>Updated:</strong> ${new Date(r.updated_at).toLocaleDateString()}
-          </div>
-        </div>
-      `);
+      const catLabel = ISSUE_CATEGORY_MAP[r.issue_type]?.shortLabel ?? r.issue_type;
+      const statusLabel = REPORT_STATUS_MAP[r.status]?.label ?? r.status;
+      marker.bindTooltip(`${catLabel} (${statusLabel})`, { direction: "top" });
+      marker.on("click", () => {
+        onSelectRef.current?.(r);
+      });
       marker.addTo(layer);
       bounds.push([r.latitude, r.longitude]);
     }
 
-    if (bounds.length === 1) {
-      map.setView(bounds[0], 15);
-    } else if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+    if (!selectedId) {
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 15);
+      } else if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      }
     }
-  }, [reports]);
+  }, [reports, selectedId]);
 
-  return <div ref={containerRef} className={`w-full rounded-xl border border-slate-200 ${heightClass}`} />;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedId) return;
+    const target = reports.find((r) => r.id === selectedId);
+    if (target) {
+      map.panTo([target.latitude, target.longitude], { animate: true });
+    }
+  }, [selectedId, reports]);
+
+  return (
+    <div
+      ref={containerRef}
+      aria-label="Interactive public hazard map"
+      className={cn("w-full rounded-xl border border-[var(--border)]", heightClass)}
+    />
+  );
 }
 
 interface LocationPickerProps {
   latitude: number | null;
   longitude: number | null;
   onSelect: (lat: number, lng: number) => void;
+  heightClass?: string;
 }
 
-export function LocationPickerMap({ latitude, longitude, onSelect }: LocationPickerProps) {
+export function LocationPickerMap({
+  latitude,
+  longitude,
+  onSelect,
+  heightClass = "h-72",
+}: LocationPickerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
@@ -148,7 +176,55 @@ export function LocationPickerMap({ latitude, longitude, onSelect }: LocationPic
   return (
     <div
       ref={containerRef}
-      className="h-64 w-full cursor-crosshair rounded-lg border border-slate-300"
+      aria-label="Click on map to pick hazard location"
+      className={cn("w-full cursor-crosshair rounded-xl border border-[var(--border-strong)]", heightClass)}
+    />
+  );
+}
+
+export function StaticLocationMap({
+  latitude,
+  longitude,
+  heightClass = "h-52",
+}: {
+  latitude: number;
+  longitude: number;
+  heightClass?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    const map = L.map(containerRef.current, {
+      center: [latitude, longitude],
+      zoom: 15,
+      scrollWheelZoom: false,
+    });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    }).addTo(map);
+    L.circleMarker([latitude, longitude], {
+      radius: 9,
+      fillColor: "#0f766e",
+      color: "#ffffff",
+      weight: 2,
+      fillOpacity: 0.95,
+    }).addTo(map);
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [latitude, longitude]);
+
+  return (
+    <div
+      ref={containerRef}
+      aria-label="Reported hazard location on map"
+      className={cn("w-full rounded-xl border border-[var(--border)]", heightClass)}
     />
   );
 }

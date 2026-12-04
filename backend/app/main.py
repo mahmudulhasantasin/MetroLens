@@ -13,7 +13,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from app.api.v1 import health
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.core.errors import error_response, register_exception_handlers
+from app.core.errors import SafeExceptionMiddleware, error_response, register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
 from app.db.session import init_db
@@ -46,11 +46,12 @@ def create_app() -> FastAPI:
 
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
+    app.add_middleware(SafeExceptionMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 

@@ -35,8 +35,12 @@ backend/models/*.pth
 *.onnx
 tmp/
 
-# OS & Editors
+# OS, Editors & Local Agent Tooling
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.agents/
+.codex/
+.gemini/
+.impeccable/
