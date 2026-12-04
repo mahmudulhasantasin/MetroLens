@@ -24,18 +24,18 @@
 
 ---
 
-## Database & Migration Status (Live Supabase vs SQL Files)
+## Database & Migration Status (Live Supabase)
 
-> [!IMPORTANT]
-> Per project database safety rules, SQL migrations `003`, `004`, and `005` were created as SQL files only and have **NOT** been executed against live Supabase. Backend services include `SchemaCapabilities` guards so read paths remain non-crashing against live `001` Supabase while write paths requiring newer columns/tables fail safely with `409 SCHEMA_MIGRATION_REQUIRED`.
+> [!NOTE]
+> All SQL migrations `001`–`005` have been applied in order to live Supabase PostgreSQL, with Row Level Security (`rowsecurity = true`) and strict privilege revocations verified across all 6 `public` tables (`SchemaCapabilities`: all 5 capability flags `True`).
 
 | Migration File | Live Supabase Status | Contents |
 | :--- | :--- | :--- |
 | [backend/sql/001_schema_and_rls.sql](backend/sql/001_schema_and_rls.sql) | Applied | Base `profiles`, `reports`, `detection_logs`, private bucket policies, direct-write revocations |
 | [backend/sql/002_verify_security.sql](backend/sql/002_verify_security.sql) | Verified | RLS & privilege verification checks |
-| [backend/sql/003_priority1_categories_and_area.sql](backend/sql/003_priority1_categories_and_area.sql) | **Pending Operator Approval** | Expands `issue_type` constraint to 7 categories, adds `reports.area_name` + public partial index |
-| [backend/sql/004_priority2_lifecycle_and_evidence.sql](backend/sql/004_priority2_lifecycle_and_evidence.sql) | **Pending Operator Approval** | Lifecycle status constraint (`submitted`, `in_progress`), resolution columns, trigger-enforced `report_status_history` |
-| [backend/sql/005_priority3_intelligence_and_notifications.sql](backend/sql/005_priority3_intelligence_and_notifications.sql) | **Pending Operator Approval** | `report_verifications` (`uq_report_verifications_report_user`) + `notifications` (`uq_notifications_user_transition`) + RLS |
+| [backend/sql/003_priority1_categories_and_area.sql](backend/sql/003_priority1_categories_and_area.sql) | Applied & Verified | Expands `issue_type` constraint to 7 categories, adds `reports.area_name` + public partial index |
+| [backend/sql/004_priority2_lifecycle_and_evidence.sql](backend/sql/004_priority2_lifecycle_and_evidence.sql) | Applied & Verified | Lifecycle status constraint (`submitted`, `in_progress`), resolution columns, trigger-enforced `report_status_history` |
+| [backend/sql/005_priority3_intelligence_and_notifications.sql](backend/sql/005_priority3_intelligence_and_notifications.sql) | Applied & Verified | `report_verifications` (`uq_report_verifications_report_user`) + `notifications` (`uq_notifications_user_transition`) + RLS |
 
 ---
 
@@ -52,8 +52,7 @@
 
 ## Remaining Limitations & Deployment Caveats
 
-1. **Live Supabase Schema Sync**: Until `003`, `004`, and `005` are reviewed and executed on live Supabase, new-schema writes (expanded categories, `area_name`, `report_status_history` inserts, resolution evidence columns, community votes, and DB notifications) cannot persist to live PostgreSQL.
-2. **Cloud Deployment vs Local Workspace**: Render (`https://metrolens-7ova.onrender.com`) and Vercel (`https://metrolens24.vercel.app`) track the remote `main` branch and do not reflect uncommitted local Priority 1–3 code (`git push` / deploy withheld per project constraints).
-3. **Docker Build Untested Locally**: `docker` CLI is unavailable in the local Windows environment, so `backend/Dockerfile` runtime parity on Render Free (`512 MB RAM`, `0.1 CPU`) remains unverified on a live container.
-4. **In-Memory API Rate Limiting**: `slowapi` uses per-process memory (`--workers 1`), which resets across process restarts or cold sleeps on Render Free.
-5. **No Automated External Dispatch / Multi-Class Vision AI**: AI inference screens potholes only; all severity heuristics (`heuristic_bbox`) and priority scores (`rule_based`) remain advisory and unintegrated with municipal dispatch APIs.
+1. **Cloud Deployment Rebuild Timing**: Priority 1–3 commits were pushed to `origin/main`; live Vercel (`https://metrolens24.vercel.app`) and Render (`https://metrolens-7ova.onrender.com`) depend on each provider's build/deploy completion from `main`.
+2. **Docker Build Untested Locally**: `docker` CLI is unavailable in the local Windows environment, so `backend/Dockerfile` runtime parity on Render Free (`512 MB RAM`, `0.1 CPU`) remains unverified locally until inspected on Render logs.
+3. **In-Memory API Rate Limiting**: `slowapi` uses per-process memory (`--workers 1`), which resets across process restarts or cold sleeps on Render Free.
+4. **No Automated External Dispatch / Multi-Class Vision AI**: AI inference screens potholes only; all severity heuristics (`heuristic_bbox`) and priority scores (`rule_based`) remain advisory and unintegrated with municipal dispatch APIs.

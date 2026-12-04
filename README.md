@@ -15,7 +15,7 @@ MetroLens is an open-source civic infrastructure monitoring platform that helps 
 [![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-CPU-005CED)](backend/app/services/detection.py)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Storage-3ECF8E?logo=supabase&logoColor=white)](backend/sql/001_schema_and_rls.sql)
 
-**Repository:** [github.com/mahmudulhasantasin/MetroLens](https://github.com/mahmudulhasantasin/MetroLens) · **Local Status:** Priorities 1–3 Implemented & Locally Verified (SQL Migrations `003`–`005` Awaiting Operator Approval)
+**Repository:** [github.com/mahmudulhasantasin/MetroLens](https://github.com/mahmudulhasantasin/MetroLens) · **Status:** Priorities 1–3 Pushed (`main`) & Supabase Migrations `001`–`005` Applied
 
 </div>
 
@@ -411,10 +411,10 @@ FastAPI's interactive **Swagger UI** (`/docs`) and **OpenAPI schema** (`/openapi
 - **10-Image ONNX Smoke Check** (`python scripts/smoke_test_model.py`):
   - **4/5** potholes detected, **0/5** non-pothole false positives, `1,209–1,524 ms` local CPU (`intra_op_num_threads=1`).
 
-### Pending Cloud / Live DB Actions
+### Applied & Pending Cloud Checks
 - Docker image build (`backend/Dockerfile`) — `docker` CLI is not installed on the local development machine.
-- SQL Migrations `003_priority1_categories_and_area.sql`, `004_priority2_lifecycle_and_evidence.sql`, and `005_priority3_intelligence_and_notifications.sql` are saved as SQL files awaiting explicit operator review/execution against live Supabase (`001_schema_and_rls.sql` is applied; `002_verify_security.sql` passed).
-- Live Render (`https://metrolens-7ova.onrender.com`) and Vercel (`https://metrolens24.vercel.app`) host the `main` branch prior to local Priority 1–3 commits (which remain unpushed per instruction).
+- Live Supabase SQL migrations `001_schema_and_rls.sql`, `003_priority1_categories_and_area.sql`, `004_priority2_lifecycle_and_evidence.sql`, and `005_priority3_intelligence_and_notifications.sql` are **applied and verified** (all 6 tables have RLS enabled and direct `anon`/`authenticated` writes revoked).
+- Priority 1–3 changes are pushed to `main` for Vercel (`https://metrolens24.vercel.app`) and Render (`https://metrolens-7ova.onrender.com`) deployment; Render Free `0.1 CPU / 512 MB` production cold-start/runtime parity should be verified after deploy finishes.
 
 ---
 
