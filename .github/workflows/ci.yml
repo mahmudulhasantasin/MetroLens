@@ -22,7 +22,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Run pytest suite
-        run: pytest -v tests/unit tests/api
+        run: python -m pytest -v tests/unit tests/api
 
   postgres-migrations-and-rls:
     runs-on: ubuntu-latest
