@@ -8,6 +8,7 @@ from fastapi import Request
 from slowapi import Limiter
 
 from app.core.config import get_settings
+from app.core.security import decode_supabase_jwt
 
 
 def _is_valid_ip(candidate: str) -> bool:
@@ -47,4 +48,20 @@ def get_trusted_client_ip(request: Request) -> str:
     return valid_hops[idx]
 
 
-limiter = Limiter(key_func=get_trusted_client_ip)
+def get_rate_limit_key(request: Request) -> str:
+    """Use verified JWT user_id when present to avoid shared-NAT throttling; fallback to trusted IP."""
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        token = auth[7:].strip()
+        if token:
+            try:
+                payload = decode_supabase_jwt(token, get_settings())
+                sub = payload.get("sub")
+                if sub:
+                    return f"user:{sub}"
+            except Exception:
+                pass
+    return f"ip:{get_trusted_client_ip(request)}"
+
+
+limiter = Limiter(key_func=get_rate_limit_key)

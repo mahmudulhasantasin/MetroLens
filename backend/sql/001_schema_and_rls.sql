@@ -30,7 +30,7 @@ create table if not exists public.reports (
     bounding_boxes jsonb not null default '[]'::jsonb,
     severity text not null default 'medium' check (severity in ('low', 'medium', 'high')),
     severity_source text not null default 'user_provided' check (severity_source in ('heuristic_bbox', 'user_provided', 'admin_verified')),
-    status text not null default 'pending' check (status in ('pending', 'under_review', 'verified', 'resolved', 'rejected')),
+    status text not null default 'submitted' check (status in ('pending', 'submitted', 'under_review', 'verified', 'in_progress', 'resolved', 'rejected')),
     admin_notes text,
     reviewed_by uuid references public.profiles(id) on delete set null,
     reviewed_at timestamptz,
@@ -68,7 +68,7 @@ create index if not exists idx_reports_public_status_type
 
 create index if not exists idx_reports_geo_public
     on public.reports (latitude, longitude)
-    where status in ('verified', 'resolved');
+    where status in ('verified', 'in_progress', 'resolved');
 
 create index if not exists idx_detection_logs_created_at
     on public.detection_logs (created_at desc);

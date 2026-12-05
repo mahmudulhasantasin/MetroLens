@@ -1,7 +1,7 @@
 # MetroLens — API Specification
 
 Base URL prefix for application endpoints: `/api/v1`  
-Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in dev; configurable in prod).
+Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in dev; disabled automatically when `APP_ENV=production` unless `ENABLE_API_DOCS=true`).
 
 ## 1. Conventions
 
@@ -35,8 +35,8 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
   "status": "ready",
   "database": "connected",
   "model_loaded": true,
-  "model_name": "yolov8s-rdd-pothole",
-  "model_version": "vinothvikas1987/pothole-detection-yolov8@best.onnx"
+  "model_name": "yolov8s-pothole",
+  "model_version": "peterhdd/pothole-detection-yolov8@best.onnx"
 }
 ```
 
@@ -63,7 +63,7 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ### `GET /api/v1/public/stats`
 - **Auth**: Public
-- **Behavior**: Queries real aggregate counts from `reports` (`verified`/`in_progress`/`resolved` counts and total submitted counts without exposing PII).
+- **Behavior**: Queries real aggregate counts strictly over public-visible reports (`status IN ('verified', 'in_progress', 'resolved')`, excluding pending/under-review/rejected submissions and exposing zero PII).
 - **Response (`200 OK`)**:
 ```json
 {
@@ -93,8 +93,8 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 {
   "success": true,
   "detection_log_id": "9c2e1c4a-8d70-4c9a-9f11-2b4f8c9a1234",
-  "model": "yolov8s-rdd-pothole",
-  "model_version": "vinothvikas1987/pothole-detection-yolov8@best.onnx",
+  "model": "yolov8s-pothole",
+  "model_version": "peterhdd/pothole-detection-yolov8@best.onnx",
   "inference_time_ms": 410,
   "image_width": 1280,
   "image_height": 720,
@@ -139,8 +139,8 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ### `GET /api/v1/reports/check-duplicates`
 - **Auth**: Bearer JWT required
-- **Query Params**: `issue_type`, `lat`, `lng`, `radius_m` (default `150`, bounds `25..2000`)
-- **Behavior**: Returns non-rejected nearby reports matching `issue_type` within `radius_m` with `distance_meters` and excerpt only (zero reporter PII or private photo URLs).
+- **Query Params**: `issue_type`, `lat`, `lng`, `radius_m` (default `150`, bounds `50..500`)
+- **Behavior**: Returns only public-visible (`verified`, `in_progress`, `resolved`) nearby reports matching `issue_type` within `radius_m` with `distance_meters` and PII-scrubbed excerpt, plus an aggregate `pending_nearby_count` integer (zero unmoderated details, reporter PII, or private photo URLs).
 
 ### `GET /api/v1/reports/me`
 - **Auth**: Bearer JWT required
@@ -169,9 +169,13 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 - **Query Params**: `issue_type` (optional), `status` (`verified | in_progress | resolved`, optional), `severity` (`low | medium | high`), `search`, `lat`, `lng`, `radius_km`, `min_lat`, `max_lat`, `min_lng`, `max_lng`, `page` (default `1`), `page_size` (default `50`, max `100`).
 - **Response (`200 OK`)**: Paginated list of `PublicReportItem`.
 
+### `GET /api/v1/reports/public/{report_id}`
+- **Auth**: Public (optional Bearer JWT to hydrate `viewer_verified`)
+- **Behavior**: Returns a single public-visible (`verified`, `in_progress`, `resolved`) `PublicReportItem` with PII-scrubbed description and zero private fields (`404` otherwise).
+
 ### `GET /api/v1/reports/{report_id}`
 - **Auth**: Bearer JWT required (`owner` or `admin`)
-- **Behavior**: Returns full `ReportDetail` including short-lived signed `image_url` (`300s` TTL), `resolution_image_url` (`300s` TTL when present), `verification_count`, `priority` (`rule_based`), and append-only `status_history` (with moderator UUID omitted for non-admin owners). Returns `403` if another citizen requests it.
+- **Behavior**: Returns full `ReportDetail` including short-lived signed `image_url` (`1800s` TTL), `resolution_image_url` (`1800s` TTL when `status == 'resolved'`), `verification_count`, `priority` (`rule_based`), and append-only `status_history` (with moderator UUID omitted for non-admin owners). Returns `403` if another citizen requests it.
 
 ### `GET /api/v1/reports/{report_id}/history`
 - **Auth**: Bearer JWT required (`owner` or `admin`)

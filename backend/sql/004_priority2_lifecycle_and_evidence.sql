@@ -48,19 +48,36 @@ create table if not exists public.report_status_history (
 create index if not exists idx_report_status_history_report_created
     on public.report_status_history (report_id, created_at asc);
 
--- 4. Enforce append-only immutability at database trigger level.
+-- 4. Enforce append-only immutability at database trigger level while allowing parent cascade deletes
+--    and profile ON DELETE SET NULL on changed_by.
 create or replace function public.guard_status_history_immutable()
 returns trigger
 language plpgsql
 as $$
 begin
-    raise exception 'report_status_history is append-only; updates and deletes are forbidden';
+    -- Allow PostgreSQL's ON DELETE SET NULL RI action when a referenced profile is deleted,
+    -- provided no other audit column is altered.
+    if tg_op = 'UPDATE'
+       and old.changed_by is not null
+       and new.changed_by is null
+       and new.id = old.id
+       and new.report_id = old.report_id
+       and new.previous_status = old.previous_status
+       and new.new_status = old.new_status
+       and new.reason is not distinct from old.reason
+       and new.created_at = old.created_at
+       and not exists (select 1 from public.profiles p where p.id = old.changed_by)
+    then
+        return new;
+    end if;
+
+    raise exception 'report_status_history is append-only; updates are forbidden';
 end;
 $$;
 
 drop trigger if exists trg_guard_status_history_immutable on public.report_status_history;
 create trigger trg_guard_status_history_immutable
-    before update or delete on public.report_status_history
+    before update on public.report_status_history
     for each row execute function public.guard_status_history_immutable();
 
 -- 5. Enable Row Level Security and lock down privileges (FastAPI owns all writes).

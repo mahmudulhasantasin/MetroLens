@@ -79,6 +79,7 @@ async def admin_upload_resolution_evidence(
     db: Session = Depends(get_db),
 ) -> ReportDetail:
     validated = await read_and_validate_image(file, settings.max_upload_bytes)
+    validated.rgb_image.close()
     return attach_resolution_evidence(
         db,
         storage,

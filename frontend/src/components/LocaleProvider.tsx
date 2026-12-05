@@ -50,6 +50,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = locale;
+      document.documentElement.dir = "ltr";
     }
   }, [locale]);
 
@@ -61,6 +62,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     }
     if (typeof document !== "undefined") {
       document.documentElement.lang = next;
+      document.documentElement.dir = "ltr";
     }
     window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);

@@ -46,7 +46,7 @@ function DashboardContent() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load dashboard.");
+        setError(err instanceof Error ? err.message : t.dashboard.loadFailed);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -54,12 +54,12 @@ function DashboardContent() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, t.dashboard.loadFailed]);
 
   const loadNearbyIssues = () => {
     if (!navigator.geolocation) {
       setNearbyState("error");
-      setNearbyMessage("Browser geolocation is unavailable on this device.");
+      setNearbyMessage(t.dashboard.nearbyGeoUnavailable);
       return;
     }
     setNearbyState("locating");
@@ -76,12 +76,12 @@ function DashboardContent() {
           })
           .catch((err) => {
             setNearbyState("error");
-            setNearbyMessage(err instanceof Error ? err.message : "Could not fetch nearby public hazards.");
+            setNearbyMessage(err instanceof Error ? err.message : t.dashboard.nearbyFetchFailed);
           });
       },
       () => {
         setNearbyState("denied");
-        setNearbyMessage("Location permission was declined. Enable location access or browse the Public Map.");
+        setNearbyMessage(t.dashboard.nearbyPermissionDenied);
       },
       { timeout: 10000 }
     );
@@ -130,36 +130,36 @@ function DashboardContent() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">Total Submitted</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.totalSubmitted}</p>
               <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--fg)]">{total}</p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">All hazard reports filed by you</p>
+              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.totalSubmittedHint}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">Pending &amp; Review</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.pendingReview}</p>
               <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
                 {(summary?.pending ?? 0) + (summary?.under_review ?? 0)}
               </p>
               <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                {summary?.pending ?? 0} submitted &middot; {summary?.under_review ?? 0} under review
+                {summary?.pending ?? 0} {t.dashboard.submittedCountSuffix} &middot; {summary?.under_review ?? 0} {t.dashboard.underReviewCountSuffix}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">Verified Active</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.verifiedActive}</p>
               <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--accent)]">{activeVerified}</p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">Published on the public hazard map</p>
+              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.verifiedActiveHint}</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">Resolved</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.resolvedLabel}</p>
               <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                 {summary?.resolved ?? 0}
               </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">Closed after remediation</p>
+              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.resolvedHint}</p>
             </CardContent>
           </Card>
         </div>
@@ -168,52 +168,52 @@ function DashboardContent() {
       {!loading && summary && total > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Report Status Overview</CardTitle>
+            <CardTitle>{t.dashboard.statusOverviewTitle}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-label="Status distribution bar">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-label={t.dashboard.statusBarAriaLabel}>
               {summary.pending > 0 && (
                 <div
                   style={{ width: `${(summary.pending / total) * 100}%` }}
                   className="bg-amber-500"
-                  title={`Submitted: ${summary.pending}`}
+                  title={`${t.statuses.submitted}: ${summary.pending}`}
                 />
               )}
               {summary.under_review > 0 && (
                 <div
                   style={{ width: `${(summary.under_review / total) * 100}%` }}
                   className="bg-sky-500"
-                  title={`Under Review: ${summary.under_review}`}
+                  title={`${t.statuses.under_review}: ${summary.under_review}`}
                 />
               )}
               {activeVerified > 0 && (
                 <div
                   style={{ width: `${(activeVerified / total) * 100}%` }}
                   className="bg-teal-600"
-                  title={`Verified/Active: ${activeVerified}`}
+                  title={`${t.dashboard.verifiedActive}: ${activeVerified}`}
                 />
               )}
               {summary.resolved > 0 && (
                 <div
                   style={{ width: `${(summary.resolved / total) * 100}%` }}
                   className="bg-emerald-600"
-                  title={`Resolved: ${summary.resolved}`}
+                  title={`${t.statuses.resolved}: ${summary.resolved}`}
                 />
               )}
               {summary.rejected > 0 && (
                 <div
                   style={{ width: `${(summary.rejected / total) * 100}%` }}
                   className="bg-rose-500"
-                  title={`Rejected: ${summary.rejected}`}
+                  title={`${t.statuses.rejected}: ${summary.rejected}`}
                 />
               )}
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--fg-muted)]">
-              <span>Submitted: <strong className="text-[var(--fg)]">{summary.pending}</strong></span>
-              <span>Under Review: <strong className="text-[var(--fg)]">{summary.under_review}</strong></span>
-              <span>Verified/Active: <strong className="text-[var(--fg)]">{activeVerified}</strong></span>
-              <span>Resolved: <strong className="text-[var(--fg)]">{summary.resolved}</strong></span>
-              <span>Rejected: <strong className="text-[var(--fg)]">{summary.rejected}</strong></span>
+              <span>{t.statuses.submitted}: <strong className="text-[var(--fg)]">{summary.pending}</strong></span>
+              <span>{t.statuses.under_review}: <strong className="text-[var(--fg)]">{summary.under_review}</strong></span>
+              <span>{t.dashboard.verifiedActive}: <strong className="text-[var(--fg)]">{activeVerified}</strong></span>
+              <span>{t.statuses.resolved}: <strong className="text-[var(--fg)]">{summary.resolved}</strong></span>
+              <span>{t.statuses.rejected}: <strong className="text-[var(--fg)]">{summary.rejected}</strong></span>
             </div>
           </CardContent>
         </Card>
@@ -224,7 +224,7 @@ function DashboardContent() {
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>{t.dashboard.recentReports}</CardTitle>
             <Link href="/reports" className="text-sm font-semibold text-[var(--accent)] hover:underline">
-              View all
+              {t.dashboard.viewAll}
             </Link>
           </CardHeader>
           <CardContent>
@@ -235,11 +235,11 @@ function DashboardContent() {
               </div>
             ) : !data || data.items.length === 0 ? (
               <EmptyState
-                title="No reports submitted yet"
-                description="Document a road pothole, streetlight fault, drainage blockage, or waste pile to track its moderation status."
+                title={t.dashboard.emptyTitle}
+                description={t.dashboard.emptyDescription}
                 action={
                   <Link href="/report/new" className={buttonClasses("primary", "sm")}>
-                    Submit First Report
+                    {t.dashboard.submitFirst}
                   </Link>
                 }
               />
@@ -278,7 +278,7 @@ function DashboardContent() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
-              Optionally share your browser location to inspect approved public hazards within 10 km. Coordinates stay in memory for this lookup only.
+              {t.dashboard.nearbyPrivacyHint}
             </p>
 
             {nearbyState === "idle" && (
@@ -305,7 +305,7 @@ function DashboardContent() {
                   {nearbyMessage}
                 </p>
                 <Button variant="outline" size="sm" onClick={loadNearbyIssues}>
-                  Retry Location
+                  {t.dashboard.retryLocation}
                 </Button>
               </div>
             )}
@@ -315,7 +315,7 @@ function DashboardContent() {
                 {nearbyItems.length === 0 ? (
                   <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-center text-xs text-[var(--fg-muted)]">
                     <Compass className="mx-auto mb-1.5 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-                    No verified public hazards found within 10 km of your location.
+                    {t.dashboard.nearbyEmpty}
                   </div>
                 ) : (
                   <ul className="divide-y divide-[var(--border)]">
@@ -325,7 +325,7 @@ function DashboardContent() {
                           <IssueTypeBadge issueType={item.issue_type} />
                           {item.distance_km !== null && item.distance_km !== undefined && (
                             <span className="font-mono-data text-xs font-semibold text-[var(--accent)]">
-                              {item.distance_km} km away
+                              {item.distance_km} {t.dashboard.kmAway}
                             </span>
                           )}
                         </div>
@@ -338,7 +338,7 @@ function DashboardContent() {
                   </ul>
                 )}
                 <Link href="/map" className={buttonClasses("ghost", "sm", "w-full")}>
-                  Open Full Public Map
+                  {t.dashboard.openFullMap}
                 </Link>
               </div>
             )}
@@ -350,8 +350,9 @@ function DashboardContent() {
 }
 
 export default function CitizenDashboardPage() {
+  const { t } = useLocale();
   return (
-    <AuthGate nextPath="/dashboard" description="Please sign in to view your citizen dashboard.">
+    <AuthGate nextPath="/dashboard" description={t.dashboard.authGateDesc}>
       <DashboardContent />
     </AuthGate>
   );

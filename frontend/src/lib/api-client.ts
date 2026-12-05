@@ -1,3 +1,4 @@
+import { getSupabaseBrowserClient } from "./supabase";
 import type {
   AdminAnalyticsResponse,
   AdminReportsResponse,
@@ -9,6 +10,7 @@ import type {
   NotificationItem,
   NotificationsResponse,
   PotholeDetectionResponse,
+  PublicReportItem,
   PublicReportsResponse,
   PublicStatsResponse,
   ReportDetail,
@@ -32,9 +34,9 @@ export class ApiClientError extends Error {
 
 async function requestJson<T>(
   path: string,
-  options: RequestInit & { token?: string; timeoutMs?: number } = {}
+  options: RequestInit & { token?: string; timeoutMs?: number; _retried?: boolean } = {}
 ): Promise<T> {
-  const { token, timeoutMs = 45000, headers, ...rest } = options;
+  const { token, timeoutMs = 45000, headers, _retried = false, ...rest } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -49,10 +51,44 @@ async function requestJson<T>(
       headers: reqHeaders,
       signal: controller.signal,
     });
+
+    if (res.status === 401 && token && !_retried && typeof window !== "undefined") {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data } = await supabase.auth.refreshSession();
+        const nextToken = data.session?.access_token;
+        if (nextToken && nextToken !== token) {
+          clearTimeout(timer);
+          return requestJson<T>(path, { ...options, token: nextToken, _retried: true });
+        }
+      } catch {
+        // Fall through to normal 401 handling if session refresh fails.
+      }
+    }
+
     const text = await res.text();
-    const parsed = text ? JSON.parse(text) : {};
+    let parsed: Record<string, unknown> = {};
+    if (text) {
+      try {
+        parsed = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        if (!res.ok) {
+          throw new ApiClientError(
+            res.status,
+            `HTTP_${res.status}`,
+            `Request failed with status ${res.status}`
+          );
+        }
+        throw new ApiClientError(
+          res.status,
+          "INVALID_RESPONSE",
+          "Backend returned a non-JSON response."
+        );
+      }
+    }
+
     if (!res.ok) {
-      const errObj = parsed?.error;
+      const errObj = parsed?.error as { code?: string; message?: string } | undefined;
       throw new ApiClientError(
         res.status,
         errObj?.code ?? `HTTP_${res.status}`,
@@ -226,6 +262,13 @@ export const apiClient = {
     return requestJson<ReportDetail>(`/api/v1/reports/${reportId}`, {
       method: "GET",
       token,
+    });
+  },
+
+  getPublicReportById(reportId: string, token?: string | null) {
+    return requestJson<PublicReportItem>(`/api/v1/reports/public/${reportId}`, {
+      method: "GET",
+      token: token ?? undefined,
     });
   },
 

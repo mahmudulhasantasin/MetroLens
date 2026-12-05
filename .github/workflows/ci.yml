@@ -1,0 +1,110 @@
+name: MetroLens CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run pytest suite
+        run: pytest -v tests/unit tests/api
+
+  postgres-migrations-and-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: metrolens_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify SQL migrations, RLS, triggers, and cascade deletes
+        run: |
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 <<'SQL'
+          create schema if not exists auth;
+          create schema if not exists storage;
+          create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+          create table if not exists auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
+          create table if not exists storage.buckets (id text primary key, name text, public boolean);
+          create role anon nologin;
+          create role authenticated nologin;
+          SQL
+
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/001_schema_and_rls.sql
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/002_verify_security.sql
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/003_priority1_categories_and_area.sql
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/004_priority2_lifecycle_and_evidence.sql
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/005_priority3_intelligence_and_notifications.sql
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 -f backend/sql/006_audit_hardening.sql
+
+          psql -h localhost -U postgres -d metrolens_ci -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare
+              u_citizen uuid := '11111111-1111-1111-1111-111111111111';
+              u_admin uuid := '22222222-2222-2222-2222-222222222222';
+              r_id uuid;
+          begin
+              insert into auth.users (id, email) values (u_citizen, 'c@test.local'), (u_admin, 'a@test.local');
+              update public.profiles set role = 'admin' where id = u_admin;
+
+              insert into public.reports (user_id, issue_type, description, image_path, latitude, longitude, status)
+              values (u_citizen, 'pothole', 'Test pothole for cascade delete check', 'reports/c/test.jpg', 23.8, 90.4, 'submitted')
+              returning id into r_id;
+
+              insert into public.report_status_history (report_id, previous_status, new_status, changed_by, reason)
+              values (r_id, 'submitted', 'verified', u_admin, 'Verified by admin');
+
+              -- Verify profile delete triggers ON DELETE SET NULL without failing immutable trigger
+              delete from auth.users where id = u_admin;
+
+              -- Verify report delete cascades through report_status_history cleanly
+              delete from public.reports where id = r_id;
+          end $$;
+          SQL
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build

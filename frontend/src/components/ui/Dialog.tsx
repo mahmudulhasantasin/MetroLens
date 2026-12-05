@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
 
@@ -13,14 +13,53 @@ interface DialogProps {
   footer?: React.ReactNode;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Dialog({ open, onClose, title, description, children, footer }: DialogProps) {
+  const titleId = useId();
+  const descId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const node = dialogRef.current;
+
+    const focusables = node ? Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else {
+      node?.focus();
+    }
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && node) {
+        const items = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+        if (items.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevFocused?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -32,18 +71,25 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="metrolens-dialog-title"
-        className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descId : undefined}
+        className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
           <div>
-            <h2 id="metrolens-dialog-title" className="text-base font-semibold text-[var(--fg)]">
+            <h2 id={titleId} className="text-base font-semibold text-[var(--fg)]">
               {title}
             </h2>
-            {description && <p className="mt-1 text-sm text-[var(--fg-muted)]">{description}</p>}
+            {description && (
+              <p id={descId} className="mt-1 text-sm text-[var(--fg-muted)]">
+                {description}
+              </p>
+            )}
           </div>
           <button
             type="button"

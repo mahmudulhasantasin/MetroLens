@@ -24,12 +24,6 @@ create policy "report_verifications_select_authenticated"
     using (
         auth.uid() = user_id
         or public.is_admin()
-        or exists (
-            select 1
-            from public.reports r
-            where r.id = report_id
-              and r.status in ('verified', 'in_progress', 'resolved')
-        )
     );
 
 -- 2. In-app status change notifications (owner-only read, deduplicated per transition)

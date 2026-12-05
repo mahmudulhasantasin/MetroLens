@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     log_level: str = "INFO"
+    enable_api_docs: bool | None = None
 
     database_url: str = ""
     supabase_url: str = ""
@@ -47,6 +48,12 @@ class Settings(BaseSettings):
     inference_timeout_seconds: int = Field(default=30, ge=5, le=120)
     inference_max_concurrency: int = Field(default=1, ge=1, le=4)
     ort_intra_op_threads: int = Field(default=1, ge=1, le=8)
+
+    @property
+    def docs_enabled(self) -> bool:
+        if self.enable_api_docs is not None:
+            return self.enable_api_docs
+        return self.app_env.strip().lower() != "production"
 
     @property
     def cors_origin_list(self) -> list[str]:

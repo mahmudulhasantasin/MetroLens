@@ -41,6 +41,9 @@ def create_app() -> FastAPI:
         title="MetroLens API",
         version="1.0.0",
         description="MetroLens — See Your City. Improve Your City. AI-Powered Urban Intelligence Platform.",
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
         lifespan=lifespan,
     )
 

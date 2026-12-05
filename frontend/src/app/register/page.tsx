@@ -39,13 +39,13 @@ export default function RegisterPage() {
       if (signUpErr) throw new Error(signUpErr.message);
       if (data.session) {
         await refreshAuth();
-        pushToast({ tone: "success", title: "Account created" });
+        pushToast({ tone: "success", title: t.auth.accountCreatedToast });
         router.push("/dashboard");
       } else {
-        setNotice("Account created! Please check your email to confirm your address before signing in.");
+        setNotice(t.auth.confirmEmailNotice);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed.");
+      setError(err instanceof Error ? err.message : t.auth.registrationFailed);
     } finally {
       setSubmitting(false);
     }

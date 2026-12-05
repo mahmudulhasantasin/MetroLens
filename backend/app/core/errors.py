@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import logging
+import re
+import uuid
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+from app.core.logging import request_id_ctx
+
+_SAFE_REQ_ID_RE = re.compile(r"^[A-Za-z0-9\-_.]{1,64}$")
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +55,7 @@ def error_response(
 
 
 class SafeExceptionMiddleware:
-    """ASGI middleware inside CORSMiddleware ensuring unhandled errors emit safe JSON + CORS."""
+    """ASGI middleware inside CORSMiddleware ensuring request IDs and safe JSON + CORS on errors."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -57,8 +64,27 @@ class SafeExceptionMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+
+        incoming_id = ""
+        for k, v in scope.get("headers", []):
+            if k.lower() == b"x-request-id":
+                candidate = v.decode("latin-1", errors="ignore").strip()
+                if _SAFE_REQ_ID_RE.match(candidate):
+                    incoming_id = candidate
+                break
+        req_id = incoming_id or str(uuid.uuid4())
+        token = request_id_ctx.set(req_id)
+
+        async def send_with_request_id(message) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                if not any(k.lower() == b"x-request-id" for k, _ in headers):
+                    headers.append((b"x-request-id", req_id.encode("ascii")))
+                message = {**message, "headers": headers}
+            await send(message)
+
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, send_with_request_id)
         except Exception as exc:
             path = scope.get("path", "")
             method = scope.get("method", "")
@@ -68,7 +94,9 @@ class SafeExceptionMiddleware:
                 "INTERNAL_ERROR",
                 "An unexpected internal error occurred. Please retry shortly.",
             )
-            await resp(scope, receive, send)
+            await resp(scope, receive, send_with_request_id)
+        finally:
+            request_id_ctx.reset(token)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -86,11 +114,15 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        safe_errors = jsonable_encoder(
+            exc.errors(),
+            custom_encoder={bytes: lambda b: b.decode("utf-8", errors="replace")},
+        )
         return error_response(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "VALIDATION_ERROR",
             "Request validation failed.",
-            {"errors": exc.errors()},
+            {"errors": safe_errors},
         )
 
     @app.exception_handler(Exception)

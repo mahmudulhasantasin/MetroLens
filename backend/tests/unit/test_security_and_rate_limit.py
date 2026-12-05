@@ -13,7 +13,7 @@ from starlette.requests import Request
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
-from app.core.rate_limit import get_trusted_client_ip
+from app.core.rate_limit import get_rate_limit_key, get_trusted_client_ip
 from app.core.security import decode_supabase_jwt
 
 
@@ -142,4 +142,34 @@ def test_rate_limit_uses_rightmost_proxy_hop_preventing_spoofing(monkeypatch: py
 
     bad_req = _build_request("10.0.0.1", "not-an-ip")
     assert get_trusted_client_ip(bad_req) == "10.0.0.1"
+    get_settings.cache_clear()
+
+
+def test_rate_limit_key_uses_verified_user_id_and_falls_back_to_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    secret = "super-secret-test-key-at-least-32-bytes"
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", secret)
+    monkeypatch.setenv("SUPABASE_JWT_ALGORITHM", "HS256")
+    monkeypatch.setenv("TRUST_PROXY_HEADERS", "false")
+    get_settings.cache_clear()
+
+    tok = _make_hs_token(secret, iss="https://demo.supabase.co/auth/v1")
+    scope_auth = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/reports",
+        "headers": [(b"authorization", f"Bearer {tok}".encode("ascii"))],
+        "client": ("198.51.100.20", 12345),
+    }
+    key_auth = get_rate_limit_key(Request(scope_auth))
+    assert key_auth.startswith("user:")
+
+    scope_forged = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/reports",
+        "headers": [(b"authorization", b"Bearer forged.jwt.token")],
+        "client": ("198.51.100.20", 12345),
+    }
+    assert get_rate_limit_key(Request(scope_forged)) == "ip:198.51.100.20"
     get_settings.cache_clear()

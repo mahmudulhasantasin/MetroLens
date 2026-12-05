@@ -26,4 +26,4 @@ alter table public.reports
 
 create index if not exists idx_reports_public_area_status
     on public.reports (status, area_name)
-    where status in ('verified', 'resolved');
+    where status in ('verified', 'in_progress', 'resolved');

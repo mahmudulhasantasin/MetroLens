@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import status
-from sqlalchemy import String, case, func, or_, select
+from sqlalchemy import String, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.services.reports import (
     _fetch_verification_stats,
     _report_select,
     _schema_caps,
+    escape_like,
     fetch_report_history,
     to_report_detail,
 )
@@ -70,17 +71,22 @@ def list_admin_reports(
     if ai_detected is not None:
         query = query.where(Report.ai_detected.is_(ai_detected))
     if search and search.strip():
-        pattern = f"%{search.strip()}%"
+        pattern = f"%{escape_like(search.strip())}%"
         if caps.has_area_name:
             query = query.where(
                 or_(
-                    Report.description.ilike(pattern),
-                    Report.admin_notes.ilike(pattern),
-                    Report.area_name.ilike(pattern),
+                    Report.description.ilike(pattern, escape="\\"),
+                    Report.admin_notes.ilike(pattern, escape="\\"),
+                    Report.area_name.ilike(pattern, escape="\\"),
                 )
             )
         else:
-            query = query.where(or_(Report.description.ilike(pattern), Report.admin_notes.ilike(pattern)))
+            query = query.where(
+                or_(
+                    Report.description.ilike(pattern, escape="\\"),
+                    Report.admin_notes.ilike(pattern, escape="\\"),
+                )
+            )
 
     total = (
         db.scalar(
@@ -148,48 +154,72 @@ def transition_report_status(
         )
 
     now = datetime.now(timezone.utc)
-    report.status = payload.status
+    update_values: dict = {
+        "status": payload.status,
+        "reviewed_by": admin_id,
+        "reviewed_at": now,
+        "updated_at": now,
+    }
     if payload.admin_notes is not None:
-        report.admin_notes = payload.admin_notes.strip() or None
+        update_values["admin_notes"] = payload.admin_notes.strip() or None
     elif payload.status == "rejected" and effective_reason:
-        report.admin_notes = effective_reason
+        update_values["admin_notes"] = effective_reason
 
     if payload.severity is not None:
-        report.severity = payload.severity
-        report.severity_source = "admin_verified"
-    report.reviewed_by = admin_id
-    report.reviewed_at = now
+        update_values["severity"] = payload.severity
+        update_values["severity_source"] = "admin_verified"
 
-    if caps.has_resolution_fields and payload.status == "resolved" and report.resolved_at is None:
-        report.resolved_by = admin_id
-        report.resolved_at = now
-
-    if payload.status != prev_status:
-        if caps.has_status_history:
-            hist = ReportStatusHistory(
-                report_id=report.id,
-                previous_status=prev_status,
-                new_status=payload.status,
-                changed_by=admin_id,
-                reason=effective_reason or None,
-                created_at=now,
-            )
-            db.add(hist)
-            db.flush()
-            transition_key = f"history:{hist.id}"
-        else:
-            transition_key = f"{report.id}:{prev_status}->{payload.status}:{now.isoformat()}"
-        create_status_notification(
-            db,
-            user_id=report.user_id,
-            report_id=report.id,
-            transition_key=transition_key,
-            previous_status=prev_status,
-            new_status=payload.status,
-            reason=effective_reason or None,
-        )
+    stale_resolution_path: str | None = None
+    if caps.has_resolution_fields:
+        if payload.status == "resolved":
+            update_values["resolved_by"] = admin_id
+            update_values["resolved_at"] = now
+        elif prev_status == "resolved" and payload.status != "resolved":
+            stale_resolution_path = report.resolution_image_path
+            update_values["resolution_image_path"] = None
+            update_values["resolution_notes"] = None
+            update_values["resolved_by"] = None
+            update_values["resolved_at"] = None
 
     try:
+        res = db.execute(
+            update(Report)
+            .where(Report.id == report_id, Report.status == prev_status)
+            .values(**update_values)
+        )
+        if res.rowcount != 1:
+            db.rollback()
+            raise AppError(
+                "CONCURRENT_MODIFICATION",
+                "Report status was modified concurrently. Please refresh and retry.",
+                status.HTTP_409_CONFLICT,
+            )
+
+        if payload.status != prev_status:
+            if caps.has_status_history:
+                hist = ReportStatusHistory(
+                    report_id=report.id,
+                    previous_status=prev_status,
+                    new_status=payload.status,
+                    changed_by=admin_id,
+                    reason=effective_reason or None,
+                    created_at=now,
+                )
+                db.add(hist)
+                db.flush()
+                transition_key = f"history:{hist.id}"
+            else:
+                transition_key = f"{report.id}:{prev_status}->{payload.status}:{now.isoformat()}"
+            create_status_notification(
+                db,
+                user_id=report.user_id,
+                report_id=report.id,
+                transition_key=transition_key,
+                previous_status=prev_status,
+                new_status=payload.status,
+                reason=effective_reason or None,
+            )
+
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -201,7 +231,11 @@ def transition_report_status(
             ) from exc
         raise
 
-    db.refresh(report)
+    if stale_resolution_path:
+        storage.delete_object(stale_resolution_path)
+
+    db.expire(report)
+    report = db.scalars(_report_select(caps).where(Report.id == report_id)).first() or report
     res_path = report.resolution_image_path if caps.has_resolution_fields else None
     signed_map = _batch_sign_urls(storage, [report.image_path, res_path])
     history = fetch_report_history(db, report.id, caps=caps, include_moderator_ids=True)
@@ -253,17 +287,20 @@ def attach_resolution_evidence(
             status.HTTP_400_BAD_REQUEST,
         )
 
+    old_res_path = report.resolution_image_path
     res_path = storage.upload_resolution_image(report.id, clean_image_bytes, image_ext, image_mime)
     now = datetime.now(timezone.utc)
     prev_status = report.status
+    becomes_resolved = mark_resolved or prev_status == "resolved"
 
     try:
         report.resolution_image_path = res_path
         report.resolution_notes = clean_notes
-        report.resolved_by = admin_id
-        report.resolved_at = now
         report.reviewed_by = admin_id
         report.reviewed_at = now
+        if becomes_resolved:
+            report.resolved_by = admin_id
+            report.resolved_at = now
 
         if mark_resolved and prev_status != "resolved":
             report.status = "resolved"
@@ -296,6 +333,9 @@ def attach_resolution_evidence(
         db.rollback()
         storage.delete_object(res_path)
         raise
+
+    if old_res_path and old_res_path != res_path:
+        storage.delete_object(old_res_path)
 
     db.refresh(report)
     signed_map = _batch_sign_urls(storage, [report.image_path, report.resolution_image_path])

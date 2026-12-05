@@ -20,6 +20,7 @@ from app.schemas.report import (
     IssueType,
     LocationSource,
     MyReportsResponse,
+    PublicReportItem,
     PublicReportsResponse,
     PublicStatsResponse,
     ReportDetail,
@@ -33,6 +34,7 @@ from app.services.reports import (
     check_duplicate_reports,
     create_report,
     get_area_health,
+    get_public_report_by_id,
     get_public_stats,
     get_report_for_actor,
     get_report_history_for_actor,
@@ -91,6 +93,7 @@ async def submit_report(
         )
 
     validated = await read_and_validate_image(file, settings.max_upload_bytes)
+    validated.rgb_image.close()
     try:
         return create_report(
             db,
@@ -198,6 +201,19 @@ def get_public_reports(
         max_lng=max_lng,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/reports/public/{report_id}", response_model=PublicReportItem)
+def get_single_public_report(
+    report_id: uuid.UUID,
+    viewer: AuthenticatedUser | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> PublicReportItem:
+    return get_public_report_by_id(
+        db,
+        report_id=report_id,
+        viewer_id=viewer.user_id if viewer else None,
     )
 
 

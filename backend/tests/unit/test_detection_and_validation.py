@@ -12,7 +12,12 @@ from PIL import Image, ImageOps
 
 from app.core.errors import AppError
 from app.schemas.detection import BoundingBox, DetectionItem
-from app.services.detection import compute_heuristic_severity, postprocess_yolov8, preprocess_yolov8
+from app.services.detection import (
+    compute_heuristic_severity,
+    postprocess_yolov8,
+    preprocess_yolov8,
+    validate_model_contract,
+)
 from app.services.image_validator import read_and_validate_image
 
 
@@ -118,3 +123,12 @@ def test_heuristic_severity_thresholds() -> None:
     high = [DetectionItem(class_name="pothole", confidence=0.8, bbox=BoundingBox(x1=0, y1=0, x2=400, y2=300))]
     assert compute_heuristic_severity(high, 1000, 1000) == "high"
     assert compute_heuristic_severity([], 1000, 1000) is None
+
+
+def test_validate_model_contract_rejects_out_of_range_class_id() -> None:
+    single_class_out = np.zeros((1, 5, 8400), dtype=np.float32)
+    validate_model_contract(single_class_out, target_class_id=0)
+    with pytest.raises(ValueError, match="out of range"):
+        validate_model_contract(single_class_out, target_class_id=3)
+    with pytest.raises(ValueError, match="non-negative"):
+        validate_model_contract(single_class_out, target_class_id=-1)

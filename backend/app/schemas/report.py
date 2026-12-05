@@ -150,7 +150,7 @@ class PublicStatsResponse(BaseModel):
 class DuplicateReportMatch(BaseModel):
     id: uuid.UUID
     issue_type: IssueType
-    status: ReportStatus
+    status: Literal["verified", "in_progress", "resolved"]
     severity: SeverityLevel
     area_name: str | None = None
     description_excerpt: str
@@ -160,6 +160,7 @@ class DuplicateReportMatch(BaseModel):
 
 class DuplicateCheckResponse(BaseModel):
     matches: list[DuplicateReportMatch] = Field(default_factory=list)
+    pending_nearby_count: int = 0
     radius_meters: int
 
 

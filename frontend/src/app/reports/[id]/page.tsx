@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Copy } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
@@ -10,8 +11,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { ReportTimeline } from "@/components/ReportTimeline";
 import { IssueTypeBadge, PriorityBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
 import {
-  AuthGate,
   Button,
+  buttonClasses,
   Card,
   CardContent,
   CardHeader,
@@ -25,7 +26,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
-import type { ReportDetail, SeverityLevel } from "@/lib/types";
+import type { PublicReportItem, ReportDetail, SeverityLevel } from "@/lib/types";
 import { formatDateTime, formatTrackingId } from "@/lib/utils";
 
 const StaticLocationMap = dynamic(
@@ -35,11 +36,12 @@ const StaticLocationMap = dynamic(
 
 function ReportDetailsContent() {
   const params = useParams<{ id: string }>();
-  const { token, profile } = useAuth();
+  const { token, profile, loading: authLoading } = useAuth();
   const { t } = useLocale();
   const { pushToast } = useToast();
 
   const [report, setReport] = useState<ReportDetail | null>(null);
+  const [publicReport, setPublicReport] = useState<PublicReportItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,29 +51,41 @@ function ReportDetailsContent() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!token || !params.id) return;
+    if (authLoading || !params.id) return;
     let active = true;
-    apiClient
-      .getReportById(token, params.id)
-      .then((res) => {
+    (async () => {
+      if (token) {
+        try {
+          const res = await apiClient.getReportById(token, params.id);
+          if (!active) return;
+          setReport(res);
+          setPublicReport(null);
+          setEditDesc(res.description);
+          setEditArea(res.area_name ?? "");
+          setEditSeverity(res.severity);
+          setError(null);
+          return;
+        } catch {
+          // Fall back to public report endpoint if user is not owner/admin.
+        }
+      }
+      try {
+        const pub = await apiClient.getPublicReportById(params.id, token);
         if (!active) return;
-        setReport(res);
-        setEditDesc(res.description);
-        setEditArea(res.area_name ?? "");
-        setEditSeverity(res.severity);
+        setPublicReport(pub);
+        setReport(null);
         setError(null);
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load report.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        setError(err instanceof Error ? err.message : t.reportDetail.notFound);
+      }
+    })().finally(() => {
+      if (active) setLoading(false);
+    });
     return () => {
       active = false;
     };
-  }, [token, params.id]);
+  }, [authLoading, token, params.id, t.reportDetail.notFound]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,13 +119,91 @@ function ReportDetailsContent() {
     );
   }
 
-  if (error && !report) {
+  if (error && !report && !publicReport) {
     return (
-      <div
-        role="alert"
-        className="mx-auto max-w-xl rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
-      >
-        {error}
+      <div className="mx-auto max-w-xl space-y-4">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+        >
+          {error}
+        </div>
+        {!token && (
+          <Link href={`/login?next=/reports/${params.id}`} className={buttonClasses("primary", "md")}>
+            {t.reportDetail.signInForPrivate}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  if (publicReport && !report) {
+    const shortId = formatTrackingId(publicReport.id);
+    return (
+      <div className="mx-auto max-w-4xl space-y-6">
+        <PageHeader
+          title={`Report ${shortId}`}
+          description={t.reportDetail.publicBadge}
+          backHref="/map"
+          backLabel={t.reportDetail.backToPublicMap}
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <IssueTypeBadge issueType={publicReport.issue_type} />
+          <StatusBadge status={publicReport.status} />
+          <SeverityBadge severity={publicReport.severity} source={publicReport.severity_source} />
+          {publicReport.priority && <PriorityBadge priority={publicReport.priority} />}
+        </div>
+
+        <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)]">
+          {t.reportDetail.publicNotice}
+        </p>
+
+        <div className="grid gap-6 lg:grid-cols-5">
+          <Card className="lg:col-span-3">
+            <CardHeader>
+              <CardTitle>{t.reportDetail.submittedDetails}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <p className="whitespace-pre-wrap text-[var(--fg)]">{publicReport.description}</p>
+              <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {publicReport.latitude.toFixed(5)}, {publicReport.longitude.toFixed(5)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">{t.reportNew.areaLandmarkLabel}</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
+                    {publicReport.area_name || t.reportNew.notSpecified}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">{t.reportDetail.communityConfirmations}</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {publicReport.verification_count ?? 0}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--fg-muted)]">{t.reportNew.submittedAtLabel}</dt>
+                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
+                    {formatDateTime(publicReport.created_at)}
+                  </dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>{t.reportDetail.pinnedLocation}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StaticLocationMap latitude={publicReport.latitude} longitude={publicReport.longitude} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -356,9 +448,5 @@ function ReportDetailsContent() {
 }
 
 export default function ReportDetailsPage() {
-  return (
-    <AuthGate nextPath="/reports" description="Sign in to view report evidence and moderation status.">
-      <ReportDetailsContent />
-    </AuthGate>
-  );
+  return <ReportDetailsContent />;
 }

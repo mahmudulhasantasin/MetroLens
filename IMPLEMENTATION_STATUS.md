@@ -36,15 +36,16 @@
 | [backend/sql/003_priority1_categories_and_area.sql](backend/sql/003_priority1_categories_and_area.sql) | Applied & Verified | Expands `issue_type` constraint to 7 categories, adds `reports.area_name` + public partial index |
 | [backend/sql/004_priority2_lifecycle_and_evidence.sql](backend/sql/004_priority2_lifecycle_and_evidence.sql) | Applied & Verified | Lifecycle status constraint (`submitted`, `in_progress`), resolution columns, trigger-enforced `report_status_history` |
 | [backend/sql/005_priority3_intelligence_and_notifications.sql](backend/sql/005_priority3_intelligence_and_notifications.sql) | Applied & Verified | `report_verifications` (`uq_report_verifications_report_user`) + `notifications` (`uq_notifications_user_transition`) + RLS |
+| [backend/sql/006_audit_hardening.sql](backend/sql/006_audit_hardening.sql) | Pending Operator Apply | Fixes `report_status_history` cascade/set-null trigger, aligns `in_progress` public partial indexes, tightens `report_verifications` RLS SELECT policy |
 
 ---
 
 ## Latest Test & Build Results
 
-- **Backend Test Suite**: `backend/.venv/Scripts/python.exe -m pytest -v tests/unit tests/api` -> **26 passed, 0 failed** in `6.43s` (SQLite `:memory:` DB with full schema + `FakeStorage` + `FakeDetector` dependency overrides for API integration suite).
+- **Backend Test Suite**: `backend/.venv/Scripts/python.exe -m pytest -v tests/unit tests/api` -> **33 passed, 0 failed** in `7.25s` (SQLite `:memory:` DB with full schema + `FakeStorage` + `FakeDetector` dependency overrides for API integration suite).
 - **TypeScript (`tsc`)**: `cd frontend && npx tsc --noEmit` -> **exit 0**.
-- **ESLint**: `cd frontend && npm run lint` (`eslint src`) -> **exit 0**.
-- **Next.js Production Build**: `cd frontend && npm run build` (`Next.js 16.5.0 Turbopack`) -> **exit 0**, `11/11` routes compiled.
+- **ESLint**: `cd frontend && npm run lint` (`eslint src`) -> **exit 0** (0 errors, 0 warnings).
+- **Next.js Production Build**: `cd frontend && npx next build --webpack` -> **exit 0**, `11/11` routes compiled *(note: Turbopack worker IPC hits `EACCES 127.0.0.1` in this Windows environment; webpack build succeeded cleanly)*.
 - **Impeccable Design Audit**: `.\.agents\skills\impeccable\scripts\impeccable.cmd detect --json frontend/src` -> **`[]` (0 findings)**.
 - **Local Server + Browser Verification**: Verified `http://localhost:8000` (`/ready` HTTP `200`, `model_loaded: true`; `/api/v1/public/area-health` HTTP `200`; `/api/v1/notifications` HTTP `401`; `/openapi.json` HTTP `200` with 21 paths) and `http://localhost:3000` (`/` in English & Bangla `বাংলা`, `/map` desktop `1280x800` & mobile `390x844` with zero console errors and zero horizontal overflow).
 

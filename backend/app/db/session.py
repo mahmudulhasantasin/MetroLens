@@ -41,6 +41,9 @@ def init_db(database_url: str | None = None) -> None:
 
     _engine = create_engine(norm_url, **kwargs)
     _SessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False, expire_on_commit=False)
+    from app.services.reports import clear_schema_cache
+
+    clear_schema_cache()
 
 
 def get_engine() -> Engine | None:

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   CheckCircle2,
   Copy,
@@ -48,6 +49,47 @@ const LocationPickerMap = dynamic(
   { ssr: false, loading: () => <div className="h-72 animate-pulse rounded-xl bg-[var(--surface-subtle)]" /> }
 );
 
+const MAX_CLIENT_DIM = 1920;
+
+async function resizeImageIfNeeded(file: File): Promise<File> {
+  if (typeof window === "undefined") return file;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+  try {
+    const bitmapUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = bitmapUrl;
+      });
+      const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
+      if (maxDim <= MAX_CLIENT_DIM && file.size <= 1.5 * 1024 * 1024) {
+        return file;
+      }
+      const scale = maxDim > MAX_CLIENT_DIM ? MAX_CLIENT_DIM / maxDim : 1;
+      const targetW = Math.max(64, Math.round(img.naturalWidth * scale));
+      const targetH = Math.max(64, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", 0.85)
+      );
+      if (!blob || blob.size >= file.size) return file;
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "hazard";
+      return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(bitmapUrl);
+    }
+  } catch {
+    return file;
+  }
+}
+
 function NewReportContent() {
   const { token } = useAuth();
   const { t } = useLocale();
@@ -70,6 +112,7 @@ function NewReportContent() {
   const [description, setDescription] = useState("");
 
   const [duplicates, setDuplicates] = useState<DuplicateReportMatch[]>([]);
+  const [pendingNearbyCount, setPendingNearbyCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedReport, setSubmittedReport] = useState<ReportDetail | null>(null);
@@ -86,10 +129,16 @@ function NewReportContent() {
           radius_m: 150,
         })
         .then((res) => {
-          if (active) setDuplicates(res.matches);
+          if (active) {
+            setDuplicates(res.matches);
+            setPendingNearbyCount(res.pending_nearby_count ?? 0);
+          }
         })
         .catch(() => {
-          if (active) setDuplicates([]);
+          if (active) {
+            setDuplicates([]);
+            setPendingNearbyCount(0);
+          }
         });
     }, 300);
     return () => {
@@ -100,7 +149,7 @@ function NewReportContent() {
 
   const selectedCategory = ISSUE_CATEGORY_MAP[issueType];
 
-  const handleFileChange = (selected: File | null) => {
+  const handleFileChange = async (selected: File | null) => {
     setError(null);
     setDetection(null);
     setUserConfirmedAi(null);
@@ -111,12 +160,15 @@ function NewReportContent() {
       setPreviewUrl(null);
       return;
     }
-    if (selected.size > 5 * 1024 * 1024) {
-      setError("Image exceeds the 5 MB upload limit.");
+    const processed = await resizeImageIfNeeded(selected);
+    if (processed.size > 5 * 1024 * 1024) {
+      setFile(null);
+      setPreviewUrl(null);
+      setError(t.reportNew.fileTooLargeError);
       return;
     }
-    setFile(selected);
-    setPreviewUrl(URL.createObjectURL(selected));
+    setFile(processed);
+    setPreviewUrl(URL.createObjectURL(processed));
   };
 
   const runDetection = async () => {
@@ -134,7 +186,7 @@ function NewReportContent() {
       }
       setUserConfirmedAi(res.detections.length === 0 ? false : null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI detection failed.");
+      setError(err instanceof Error ? err.message : t.reportNew.aiFailedError);
     } finally {
       setDetecting(false);
     }
@@ -143,7 +195,7 @@ function NewReportContent() {
   const useGps = () => {
     setError(null);
     if (!navigator.geolocation) {
-      setError("Browser geolocation is unavailable. Click on the map instead.");
+      setError(t.reportNew.gpsUnavailableError);
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -151,27 +203,27 @@ function NewReportContent() {
         setLatitude(Number(pos.coords.latitude.toFixed(6)));
         setLongitude(Number(pos.coords.longitude.toFixed(6)));
         setLocationSource("gps");
-        pushToast({ tone: "info", title: "GPS coordinates captured" });
+        pushToast({ tone: "info", title: t.reportNew.gpsCapturedToast });
       },
-      () => setError("Could not acquire GPS fix. Click on the map to pick a location manually.")
+      () => setError(t.reportNew.gpsFailedError)
     );
   };
 
   const validateForPreview = (): boolean => {
     if (!file) {
-      setError("Please attach a supporting photo (JPEG, PNG, or WebP).");
+      setError(t.reportNew.missingPhotoError);
       return false;
     }
     if (issueType === "pothole" && detection && detection.detections.length > 0 && userConfirmedAi === null) {
-      setError("Please confirm or reject the AI pothole detection before continuing.");
+      setError(t.reportNew.confirmAiRequiredError);
       return false;
     }
     if (latitude === null || longitude === null) {
-      setError("Please capture GPS coordinates or click a pin on the map.");
+      setError(t.reportNew.missingLocationError);
       return false;
     }
     if (description.trim().length < 10) {
-      setError("Please write at least 10 characters describing the hazard.");
+      setError(t.reportNew.shortDescriptionError);
       return false;
     }
     return true;
@@ -215,12 +267,12 @@ function NewReportContent() {
       setStep("confirmed");
       pushToast({
         tone: "success",
-        title: "Hazard report submitted",
-        description: `Tracking ID ${formatTrackingId(created.id)}`,
+        title: t.reportNew.submittedToastTitle,
+        description: formatTrackingId(created.id),
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Report submission failed.");
+      setError(err instanceof Error ? err.message : t.reportNew.submitFailedError);
     } finally {
       setSubmitting(false);
     }
@@ -241,6 +293,8 @@ function NewReportContent() {
     setSeverity("medium");
     setSeveritySource("user_provided");
     setDescription("");
+    setDuplicates([]);
+    setPendingNearbyCount(0);
     setError(null);
     setSubmittedReport(null);
   };
@@ -248,9 +302,9 @@ function NewReportContent() {
   const copyTrackingId = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      pushToast({ tone: "success", title: "Tracking ID copied" });
+      pushToast({ tone: "success", title: t.reportNew.copiedToast });
     } catch {
-      pushToast({ tone: "error", title: "Could not copy to clipboard" });
+      pushToast({ tone: "error", title: t.reportNew.copyFailedToast });
     }
   };
 
@@ -265,9 +319,9 @@ function NewReportContent() {
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-[var(--fg)]">Report Submitted for Moderation</h1>
+                <h1 className="text-xl font-bold text-[var(--fg)]">{t.reportNew.submittedHeading}</h1>
                 <p className="mt-1 text-sm text-[var(--fg-muted)]">
-                  Your evidence has been stored privately. Moderators will review it before publishing to the public map.
+                  {t.reportNew.submittedSubheading}
                 </p>
               </div>
             </div>
@@ -275,16 +329,16 @@ function NewReportContent() {
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                  Report Tracking ID
+                  {t.reportNew.trackingIdLabel}
                 </span>
                 <Button variant="outline" size="sm" onClick={() => void copyTrackingId(shortId)}>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Copy {shortId}
+                  {t.reportNew.copyButton} {shortId}
                 </Button>
               </div>
               <p className="font-mono-data text-lg font-bold text-[var(--fg)]">{shortId}</p>
               <p className="font-mono-data break-all text-xs text-[var(--fg-muted)]">
-                Reference UUID: {submittedReport.id}
+                {t.reportNew.referenceUuid} {submittedReport.id}
               </p>
             </div>
 
@@ -296,27 +350,27 @@ function NewReportContent() {
 
             <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div>
-                <span className="text-[var(--fg-muted)]">Coordinates</span>
+                <span className="text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</span>
                 <p className="font-mono-data font-medium text-[var(--fg)]">
                   {submittedReport.latitude.toFixed(5)}, {submittedReport.longitude.toFixed(5)}
                 </p>
               </div>
               <div>
-                <span className="text-[var(--fg-muted)]">Submitted At</span>
+                <span className="text-[var(--fg-muted)]">{t.reportNew.submittedAtLabel}</span>
                 <p className="font-medium text-[var(--fg)]">{formatDateTime(submittedReport.created_at)}</p>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
               <Link href={`/reports/${submittedReport.id}`} className={buttonClasses("primary", "md")}>
-                View Report &amp; Status Timeline
+                {t.reportNew.viewReportTimeline}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Button variant="outline" onClick={resetWizard}>
-                Submit Another Report
+                {t.reportNew.submitAnother}
               </Button>
               <Link href="/dashboard" className={buttonClasses("ghost", "md")}>
-                Back to Dashboard
+                {t.reportNew.backToDashboard}
               </Link>
             </div>
           </CardContent>
@@ -332,7 +386,7 @@ function NewReportContent() {
         description={t.reportNew.subtitle}
       />
 
-      <ol className="grid grid-cols-3 gap-2 text-xs font-semibold" aria-label="Reporting workflow steps">
+      <ol className="grid grid-cols-3 gap-2 text-xs font-semibold" aria-label={t.reportNew.stepsAriaLabel}>
         <li
           className={cn(
             "rounded-lg border px-3 py-2 text-center",
@@ -341,7 +395,7 @@ function NewReportContent() {
               : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
           )}
         >
-          1. Evidence &amp; Location
+          {t.reportNew.step1Label}
         </li>
         <li
           className={cn(
@@ -351,10 +405,10 @@ function NewReportContent() {
               : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
           )}
         >
-          2. Review Preview
+          {t.reportNew.step2Label}
         </li>
         <li className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-center text-[var(--fg-muted)]">
-          3. Tracking ID
+          {t.reportNew.step3Label}
         </li>
       </ol>
 
@@ -371,9 +425,9 @@ function NewReportContent() {
         <Card>
           <CardContent className="space-y-6 p-6">
             <div>
-              <h2 className="text-lg font-bold text-[var(--fg)]">Preview Report Before Submission</h2>
+              <h2 className="text-lg font-bold text-[var(--fg)]">{t.reportNew.previewHeading}</h2>
               <p className="text-sm text-[var(--fg-muted)]">
-                Verify your photo, category, coordinates, and description before uploading.
+                {t.reportNew.previewSubheading}
               </p>
             </div>
 
@@ -396,31 +450,31 @@ function NewReportContent() {
               {issueType === "pothole" && detection ? (
                 <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg)]">
                   {detection.detections.length > 0
-                    ? `AI detected (${detection.detections.length} box, ${
-                        userConfirmedAi ? "confirmed by you" : "rejected by you"
+                    ? `${t.reportNew.detectionsLabel}: ${detection.detections.length} (${
+                        userConfirmedAi ? t.reportNew.aiDetectedConfirmed : t.reportNew.aiDetectedRejected
                       })`
-                    : "AI screened (no pothole box above threshold)"}
+                    : t.reportNew.aiScreenedNone}
                 </span>
               ) : (
                 <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg-muted)]">
-                  Manual citizen report (no AI detection)
+                  {t.reportNew.manualReportBadge}
                 </span>
               )}
             </div>
 
             <dl className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">Coordinates</dt>
+                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</dt>
                 <dd className="mt-1 font-mono-data text-[var(--fg)]">
                   {latitude?.toFixed(6)}, {longitude?.toFixed(6)} ({locationSource.toUpperCase()})
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">Area / Landmark</dt>
-                <dd className="mt-1 text-[var(--fg)]">{areaName.trim() || "Not specified"}</dd>
+                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.areaLandmarkLabel}</dt>
+                <dd className="mt-1 text-[var(--fg)]">{areaName.trim() || t.reportNew.notSpecified}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">Description</dt>
+                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.descriptionHeading}</dt>
                 <dd className="mt-1 whitespace-pre-wrap text-[var(--fg)]">{description.trim()}</dd>
               </div>
             </dl>
@@ -428,10 +482,10 @@ function NewReportContent() {
             <div className="flex flex-wrap justify-between gap-3 border-t border-[var(--border)] pt-4">
               <Button variant="outline" onClick={() => setStep("edit")} disabled={submitting}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back to Edit
+                {t.reportNew.backToEdit}
               </Button>
               <Button onClick={() => void handleSubmit()} loading={submitting} size="lg">
-                {submitting ? "Uploading & Submitting..." : "Confirm & Submit Report"}
+                {submitting ? t.reportNew.uploadingSubmitting : t.reportNew.submitReport}
               </Button>
             </div>
           </CardContent>
@@ -441,7 +495,7 @@ function NewReportContent() {
           <Card>
             <CardContent className="space-y-6 p-6">
               <div className="space-y-2.5">
-                <p className="text-sm font-semibold text-[var(--fg)]">Issue Category</p>
+                <p className="text-sm font-semibold text-[var(--fg)]">{t.reportNew.issueCategory}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {ISSUE_CATEGORIES.map((cat) => {
                     const selected = issueType === cat.value;
@@ -467,44 +521,61 @@ function NewReportContent() {
                         )}
                       >
                         <div className="flex w-full items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--fg)]">{cat.label}</span>
+                          <span className="text-sm font-semibold text-[var(--fg)]">{t.categories[cat.value]}</span>
                           {cat.aiSupported && (
                             <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-fg)]">
-                              AI Option
+                              {t.reportNew.aiOptionBadge}
                             </span>
                           )}
                         </div>
-                        <span className="mt-1 text-xs text-[var(--fg-muted)]">{cat.description}</span>
+                        <span className="mt-1 text-xs text-[var(--fg-muted)]">{t.categoryDescriptions[cat.value]}</span>
                       </button>
                     );
                   })}
                 </div>
                 {!selectedCategory.aiSupported && (
                   <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--fg-muted)]">
-                    Manual mode: <strong className="text-[var(--fg)]">{selectedCategory.label}</strong> reports are submitted for human moderator review without AI inference.
+                    {t.reportNew.manualModePrefix} <strong className="text-[var(--fg)]">{t.categories[selectedCategory.value]}</strong> {t.reportNew.manualModeSuffix}
                   </p>
                 )}
               </div>
 
               <div className="space-y-3">
-                <label htmlFor="hazard-photo" className="block text-sm font-semibold text-[var(--fg)]">
-                  Supporting Photo (JPEG, PNG, WebP &le; 5 MB)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="hazard-photo" className="block text-sm font-semibold text-[var(--fg)]">
+                    {t.reportNew.photoLabel}
+                  </label>
+                  <label
+                    htmlFor="hazard-camera"
+                    className={cn(buttonClasses("outline", "sm"), "cursor-pointer")}
+                  >
+                    <Camera className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                    {t.reportNew.takePhoto}
+                    <input
+                      id="hazard-camera"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      className="sr-only"
+                      onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                </div>
                 <label
                   htmlFor="hazard-photo"
                   className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] p-6 text-center text-sm font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
                 >
                   <Upload className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-                  <span>{file ? file.name : "Choose road hazard photo"}</span>
+                  <span>{file ? file.name : t.reportNew.choosePhoto}</span>
                   <span className="text-xs font-normal text-[var(--fg-muted)]">
-                    EXIF metadata is stripped automatically before storage
+                    {t.reportNew.exifNotice}
                   </span>
                   <input
                     id="hazard-photo"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="sr-only"
-                    onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+                    onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
                   />
                 </label>
 
@@ -523,10 +594,10 @@ function NewReportContent() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-[var(--fg)]">
-                          Optional AI Pothole Screening (YOLOv8s ONNX)
+                          {t.reportNew.aiScreeningTitle}
                         </p>
                         <p className="text-xs text-[var(--fg-muted)]">
-                          Runs server-side on CPU; cold wake-up on free hosting may take up to 30s.
+                          {t.reportNew.aiScreeningHint}
                         </p>
                       </div>
                       <Button
@@ -536,16 +607,20 @@ function NewReportContent() {
                         onClick={() => void runDetection()}
                       >
                         <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                        {detecting ? "Running AI..." : detection ? "Re-run Detection" : "Run AI Detection"}
+                        {detecting
+                          ? t.reportNew.runningAiButton
+                          : detection
+                            ? t.reportNew.rerunAiButton
+                            : t.reportNew.runAiButton}
                       </Button>
                     </div>
 
                     {detection && (
                       <div className="space-y-3 border-t border-[var(--border)] pt-3 text-sm">
                         <div className="flex flex-wrap gap-4 font-mono-data text-xs text-[var(--fg-muted)]">
-                          <span>Detections: <strong className="text-[var(--fg)]">{detection.detections.length}</strong></span>
-                          <span>Latency: <strong className="text-[var(--fg)]">{detection.inference_time_ms} ms</strong></span>
-                          <span>Model: <strong className="text-[var(--fg)]">{detection.model}</strong></span>
+                          <span>{t.reportNew.detectionsLabel}: <strong className="text-[var(--fg)]">{detection.detections.length}</strong></span>
+                          <span>{t.reportNew.latencyLabel}: <strong className="text-[var(--fg)]">{detection.inference_time_ms} ms</strong></span>
+                          <span>{t.reportNew.modelLabel}: <strong className="text-[var(--fg)]">{detection.model}</strong></span>
                         </div>
 
                         {detection.detections.length > 0 ? (
@@ -556,19 +631,19 @@ function NewReportContent() {
                                   key={`${i}-${d.bbox.x1}`}
                                   className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono-data text-xs text-[var(--fg)]"
                                 >
-                                  #{i + 1} pothole &middot; {Math.round(d.confidence * 100)}%
+                                  #{i + 1} {t.categories.pothole} &middot; {Math.round(d.confidence * 100)}%
                                 </span>
                               ))}
                             </div>
                             <p className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50 p-2.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
                               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>
-                                {detection.severity_note} Suggested heuristic severity:{" "}
-                                <strong className="capitalize">{detection.heuristic_severity}</strong>.
+                                {detection.severity_note} {t.reportNew.suggestedHeuristic}{" "}
+                                <strong>{detection.heuristic_severity ? t.severities[detection.heuristic_severity] : ""}</strong>.
                               </span>
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-semibold text-[var(--fg)]">Confirm AI result:</span>
+                              <span className="text-xs font-semibold text-[var(--fg)]">{t.reportNew.confirmAiResult}</span>
                               <Button
                                 type="button"
                                 size="sm"
@@ -576,7 +651,7 @@ function NewReportContent() {
                                 onClick={() => setUserConfirmedAi(true)}
                               >
                                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Confirm Pothole
+                                {t.reportNew.confirmPothole}
                               </Button>
                               <Button
                                 type="button"
@@ -585,13 +660,13 @@ function NewReportContent() {
                                 onClick={() => setUserConfirmedAi(false)}
                               >
                                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                Reject False Positive
+                                {t.reportNew.rejectFalsePositive}
                               </Button>
                             </div>
                           </>
                         ) : (
                           <p className="text-xs text-[var(--fg-muted)]">
-                            No potholes detected above confidence threshold. You can still submit this report for human review.
+                            {t.reportNew.noPotholeDetected}
                           </p>
                         )}
                       </div>
@@ -602,10 +677,10 @@ function NewReportContent() {
 
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--fg)]">Pin Location (GPS or Map Click)</span>
+                  <span className="text-sm font-semibold text-[var(--fg)]">{t.reportNew.pinLocationTitle}</span>
                   <Button type="button" variant="outline" size="sm" onClick={useGps}>
                     <Crosshair className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                    Use Current GPS
+                    {t.reportNew.useCurrentGps}
                   </Button>
                 </div>
                 <LocationPickerMap
@@ -619,33 +694,40 @@ function NewReportContent() {
                 />
                 <p className="font-mono-data text-xs text-[var(--fg-muted)]">
                   {latitude !== null && longitude !== null
-                    ? `Selected: ${latitude}, ${longitude} (${locationSource.toUpperCase()})`
-                    : "Click anywhere on the map or press Use Current GPS."}
+                    ? `${t.reportNew.selectedLocationPrefix} ${latitude}, ${longitude} (${locationSource.toUpperCase()})`
+                    : t.reportNew.locationHint}
                 </p>
 
-                {duplicates.length > 0 && (
+                {(duplicates.length > 0 || pendingNearbyCount > 0) && (
                   <div
                     role="status"
                     className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
                   >
                     <p className="flex items-center gap-1.5 font-semibold">
                       <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-                      {t.reportNew.duplicateTitle} ({duplicates.length})
+                      {t.reportNew.duplicateTitle} ({duplicates.length + pendingNearbyCount})
                     </p>
                     <p className="opacity-90">{t.reportNew.duplicateNote}</p>
-                    <ul className="space-y-1.5 border-t border-amber-200 pt-2 dark:border-amber-800">
-                      {duplicates.map((m) => (
-                        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="truncate">
-                            <strong className="font-mono-data">{formatTrackingId(m.id)}</strong> &middot;{" "}
-                            {t.statuses[m.status]} &middot; {m.description_excerpt}
-                          </span>
-                          <span className="shrink-0 font-mono-data font-semibold">
-                            ~{m.distance_meters}m
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                    {pendingNearbyCount > 0 && (
+                      <p className="font-medium opacity-90">
+                        {pendingNearbyCount} {t.reportNew.pendingNearbyNote}
+                      </p>
+                    )}
+                    {duplicates.length > 0 && (
+                      <ul className="space-y-1.5 border-t border-amber-200 pt-2 dark:border-amber-800">
+                        {duplicates.map((m) => (
+                          <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="truncate">
+                              <strong className="font-mono-data">{formatTrackingId(m.id)}</strong> &middot;{" "}
+                              {t.statuses[m.status]} &middot; {m.description_excerpt}
+                            </span>
+                            <span className="shrink-0 font-mono-data font-semibold">
+                              ~{m.distance_meters}m
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
               </div>
@@ -653,8 +735,8 @@ function NewReportContent() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   id="report-area"
-                  label="Area / Neighborhood"
-                  hint="Optional locality name for public map search"
+                  label={t.reportNew.areaLabel}
+                  hint={t.reportNew.areaHint}
                 >
                   <Input
                     id="report-area"
@@ -662,14 +744,14 @@ function NewReportContent() {
                     maxLength={120}
                     value={areaName}
                     onChange={(e) => setAreaName(e.target.value)}
-                    placeholder="e.g., Banani Road 11"
+                    placeholder={t.reportNew.areaPlaceholder}
                   />
                 </FormField>
 
                 <FormField
                   id="report-severity"
-                  label="Severity"
-                  hint={`Source: ${severitySource.replace("_", " ")}`}
+                  label={t.reportNew.severityLabel}
+                  hint={`${t.reportNew.severitySourcePrefix} ${severitySource.replace("_", " ")}`}
                 >
                   <Select
                     id="report-severity"
@@ -679,17 +761,17 @@ function NewReportContent() {
                       setSeveritySource("user_provided");
                     }}
                   >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
+                    <option value="low">{t.severities.low}</option>
+                    <option value="medium">{t.severities.medium}</option>
+                    <option value="high">{t.severities.high}</option>
                   </Select>
                 </FormField>
               </div>
 
               <FormField
                 id="report-description"
-                label="Hazard Description"
-                hint="Include lane impact, nearby landmarks, or pedestrian risk (min 10 chars)"
+                label={t.reportNew.descriptionLabel}
+                hint={t.reportNew.descriptionHint}
                 required
               >
                 <Textarea
@@ -700,12 +782,12 @@ function NewReportContent() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the hazard location, road lane impact, and visibility..."
+                  placeholder={t.reportNew.descriptionPlaceholder}
                 />
               </FormField>
 
               <Button type="submit" size="lg" className="w-full">
-                Review Report Preview
+                {t.reportNew.reviewPreview}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </CardContent>
@@ -717,10 +799,11 @@ function NewReportContent() {
 }
 
 export default function NewReportPage() {
+  const { t } = useLocale();
   return (
     <AuthGate
       nextPath="/report/new"
-      description="Sign in to upload road hazard photos and run optional pothole AI screening."
+      description={t.reportNew.authGateDesc}
     >
       <NewReportContent />
     </AuthGate>

@@ -169,6 +169,7 @@ export interface DuplicateReportMatch {
 
 export interface DuplicateCheckResponse {
   matches: DuplicateReportMatch[];
+  pending_nearby_count?: number;
   radius_meters: number;
 }
 

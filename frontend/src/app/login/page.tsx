@@ -40,10 +40,10 @@ function LoginForm() {
       const { error: authErr } = await supabase.auth.signInWithPassword({ email, password });
       if (authErr) throw new Error(authErr.message);
       await refreshAuth();
-      pushToast({ tone: "success", title: "Signed in to MetroLens" });
+      pushToast({ tone: "success", title: t.auth.signedInToast });
       router.push(nextUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign in failed.");
+      setError(err instanceof Error ? err.message : t.auth.signInFailed);
     } finally {
       setSubmitting(false);
     }

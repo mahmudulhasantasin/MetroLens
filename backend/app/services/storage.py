@@ -12,7 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 logger = logging.getLogger(__name__)
-SIGNED_URL_TTL_SECONDS = 300
+SIGNED_URL_TTL_SECONDS = 1800
 
 
 class StorageService:

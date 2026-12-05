@@ -61,6 +61,22 @@ def preprocess_yolov8(rgb_image: Image.Image, input_size: int = INPUT_SIZE) -> L
     return LetterboxResult(tensor=tensor, scale=scale, pad_left=float(pad_left), pad_top=float(pad_top))
 
 
+def validate_model_contract(raw_output: np.ndarray, target_class_id: int) -> None:
+    """Verify ONNX output tensor rank and target_class_id bounds against model channels."""
+    if target_class_id < 0:
+        raise ValueError(f"target_class_id must be non-negative, got {target_class_id}")
+    preds = np.squeeze(raw_output, axis=0)
+    if preds.ndim != 2:
+        raise ValueError(f"Unexpected ONNX output tensor rank: {raw_output.shape}")
+    if preds.shape[0] < preds.shape[1]:
+        preds = preds.T
+    score_col = 4 + target_class_id
+    if preds.shape[1] <= score_col:
+        raise ValueError(
+            f"Target class id {target_class_id} out of range for model output shape {raw_output.shape}"
+        )
+
+
 def postprocess_yolov8(
     raw_output: np.ndarray,
     orig_w: int,
@@ -192,7 +208,8 @@ class PotholeDetector:
             self._output_name = session.get_outputs()[0].name
 
             warmup = np.zeros((1, 3, INPUT_SIZE, INPUT_SIZE), dtype=np.float32)
-            session.run([self._output_name], {self._input_name: warmup})
+            warmup_out = session.run([self._output_name], {self._input_name: warmup})[0]
+            validate_model_contract(warmup_out, self._settings.target_class_id)
             self._session = session
             logger.info("Loaded ONNX model %s from %s", self._settings.model_name, model_path)
 

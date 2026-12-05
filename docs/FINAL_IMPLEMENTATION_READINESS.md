@@ -7,10 +7,10 @@
 
 ## 1. Final Model Decision & License Status
 
-- **Selected Model**: **`vinothvikas1987/pothole-detection-yolov8`** (`best.onnx`, `42.68 MB`, YOLOv8s `640×640`, class `3: Pothole`).
-  - Verified tensors: `images [1, 3, 640, 640]` (`float32`) -> `output0 [1, 9, 8400]` (`float32`).
-  - Measured local CPU dummy inference: `392.2 – 473.0 ms`; measured ORT process RSS (`intra_op_num_threads=1`, `enable_mem_pattern=False`): `~162 MB`.
-  - Fallback: `peterhdd/pothole-detection-yolov8` (`best.onnx`, single-class `0`) or `KovD3v/potHoles` (`MIT`, non-Ultralytics).
+- **Selected Model (Shipped Default)**: **`peterhdd/pothole-detection-yolov8`** (`best.onnx`, `44,746,345` bytes / `42.67 MB`, YOLOv8s `640×640`, single-class `0: pothole`).
+  - Verified tensors: `images [1, 3, 640, 640]` (`float32`) -> `output0 [1, 5, 8400]` (`float32`).
+  - Switched from initial candidate `vinothvikas1987/pothole-detection-yolov8` (class `3: Pothole`, `[1, 9, 8400]`) after real-image smoke testing (see `docs/TESTING_RESULTS.md`).
+  - Startup model contract validation verifies `target_class_id` against ONNX output channels before marking `/ready` ready.
 - **License Status**:
   - **Discrepancy Documented**: HF card says `apache-2.0`; embedded ONNX metadata (`Ultralytics 8.4.12`) states **`AGPL-3.0`**; RDD2022 dataset is **`CC BY 4.0`**.
   - **Resolution**: Keep embedded ONNX metadata untouched, publish MetroLens as open-source under **AGPL-3.0** with full Ultralytics + RDD2022 attribution (zero Enterprise fee needed for open-source AGPL-3.0 compliance). *(If you strictly require MIT/Apache-2.0-only licensing, confirm switching to `KovD3v/potHoles`.)*

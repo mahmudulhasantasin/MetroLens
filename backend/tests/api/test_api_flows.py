@@ -873,3 +873,212 @@ def test_priority3_intelligence_and_notifications_flow(api_ctx: ApiTestContext) 
     assert mark_all.status_code == 200
     after_all = api_ctx.client.get("/api/v1/notifications")
     assert after_all.json()["unread_count"] == 0
+
+
+def test_duplicate_check_hides_pending_details_and_scrubs_pii(api_ctx: ApiTestContext) -> None:
+    img = _jpeg_bytes()
+    created = api_ctx.client.post(
+        "/api/v1/reports",
+        files={"file": ("p.jpg", img, "image/jpeg")},
+        data={
+            "issue_type": "pothole",
+            "description": "Call +8801712345678 or email citizen@example.com about this pothole.",
+            "area_name": "Gulshan 1",
+            "latitude": "23.7808",
+            "longitude": "90.4161",
+            "location_source": "manual",
+            "severity": "medium",
+        },
+    )
+    assert created.status_code == 201
+    report_id = created.json()["id"]
+
+    # Unmoderated report must NOT appear in matches; only aggregate pending count is returned.
+    api_ctx.set_actor(AuthenticatedUser(api_ctx.other_citizen_id, "c2@test.local", "Citizen Two", "citizen"))
+    dup_pending = api_ctx.client.get(
+        "/api/v1/reports/check-duplicates?issue_type=pothole&lat=23.7808&lng=90.4161&radius_m=150"
+    )
+    assert dup_pending.status_code == 200
+    assert dup_pending.json()["matches"] == []
+    assert dup_pending.json()["pending_nearby_count"] == 1
+
+    # Once verified by admin, duplicate check returns match with PII scrubbed.
+    api_ctx.set_actor(AuthenticatedUser(api_ctx.admin_id, "admin@test.local", "Admin", "admin"))
+    api_ctx.client.patch(f"/api/v1/admin/reports/{report_id}/status", json={"status": "verified"})
+
+    api_ctx.set_actor(AuthenticatedUser(api_ctx.other_citizen_id, "c2@test.local", "Citizen Two", "citizen"))
+    dup_verified = api_ctx.client.get(
+        "/api/v1/reports/check-duplicates?issue_type=pothole&lat=23.7808&lng=90.4161&radius_m=150"
+    )
+    assert dup_verified.status_code == 200
+    assert dup_verified.json()["pending_nearby_count"] == 0
+    matches = dup_verified.json()["matches"]
+    assert len(matches) == 1
+    assert "01712345678" not in matches[0]["description_excerpt"]
+    assert "citizen@example.com" not in matches[0]["description_excerpt"]
+    assert "[redacted-phone]" in matches[0]["description_excerpt"]
+    assert "[redacted-email]" in matches[0]["description_excerpt"]
+
+
+def test_public_stats_excludes_pending_and_rejected_and_public_detail_works(api_ctx: ApiTestContext) -> None:
+    img = _jpeg_bytes()
+    ids: list[str] = []
+    for idx in range(5):
+        res = api_ctx.client.post(
+            "/api/v1/reports",
+            files={"file": (f"r{idx}.jpg", img, "image/jpeg")},
+            data={
+                "issue_type": "garbage",
+                "description": f"Garbage pile 100% blocked #{idx} contact user{idx}@test.org",
+                "area_name": "Banani_11",
+                "latitude": "23.79",
+                "longitude": "90.40",
+                "location_source": "manual",
+                "severity": "medium",
+            },
+        )
+        assert res.status_code == 201
+        ids.append(res.json()["id"])
+
+    api_ctx.set_actor(AuthenticatedUser(api_ctx.admin_id, "admin@test.local", "Admin", "admin"))
+    # ids[0] stays pending; ids[1] rejected; ids[2] verified; ids[3] in_progress; ids[4] resolved
+    api_ctx.client.patch(
+        f"/api/v1/admin/reports/{ids[1]}/status",
+        json={"status": "rejected", "reason": "Duplicate test submission."},
+    )
+    api_ctx.client.patch(f"/api/v1/admin/reports/{ids[2]}/status", json={"status": "verified"})
+    api_ctx.client.patch(f"/api/v1/admin/reports/{ids[3]}/status", json={"status": "verified"})
+    api_ctx.client.patch(f"/api/v1/admin/reports/{ids[3]}/status", json={"status": "in_progress"})
+    api_ctx.client.patch(f"/api/v1/admin/reports/{ids[4]}/status", json={"status": "verified"})
+    api_ctx.client.patch(f"/api/v1/admin/reports/{ids[4]}/status", json={"status": "resolved"})
+
+    stats = api_ctx.client.get("/api/v1/public/stats").json()
+    assert stats == {"total_reports": 3, "verified_reports": 2, "resolved_reports": 1}
+
+    # Public detail works for verified/resolved reports without PII, returns 404 for pending/rejected
+    pub_detail = api_ctx.client.get(f"/api/v1/reports/public/{ids[2]}")
+    assert pub_detail.status_code == 200
+    assert "[redacted-email]" in pub_detail.json()["description"]
+    assert "image_url" not in pub_detail.json()
+    assert api_ctx.client.get(f"/api/v1/reports/public/{ids[0]}").status_code == 404
+    assert api_ctx.client.get(f"/api/v1/reports/public/{ids[1]}").status_code == 404
+
+    # Escaped LIKE search: literal "100%" matches, "%" alone does not match unrelated descriptions
+    like_res = api_ctx.client.get("/api/v1/reports/public?search=100%25")
+    assert like_res.status_code == 200
+    assert like_res.json()["total"] == 3
+
+
+def test_reopen_clears_resolution_evidence_and_cleans_orphans(api_ctx: ApiTestContext) -> None:
+    img = _jpeg_bytes()
+    created = api_ctx.client.post(
+        "/api/v1/reports",
+        files={"file": ("s.jpg", img, "image/jpeg")},
+        data={
+            "issue_type": "pothole",
+            "description": "Pothole lifecycle reopen verification test.",
+            "latitude": "23.78",
+            "longitude": "90.40",
+            "location_source": "manual",
+            "severity": "medium",
+        },
+    )
+    report_id = created.json()["id"]
+
+    api_ctx.set_actor(AuthenticatedUser(api_ctx.admin_id, "admin@test.local", "Admin", "admin"))
+    api_ctx.client.patch(f"/api/v1/admin/reports/{report_id}/status", json={"status": "verified"})
+
+    # Attaching evidence with mark_resolved=false must NOT set resolved_at
+    ev_pending = api_ctx.client.post(
+        f"/api/v1/admin/reports/{report_id}/resolution-evidence",
+        files={"file": ("prep.jpg", img, "image/jpeg")},
+        data={"resolution_notes": "Initial crew inspection photo.", "mark_resolved": "false"},
+    )
+    assert ev_pending.status_code == 200
+    assert ev_pending.json()["status"] == "verified"
+    assert ev_pending.json()["resolved_at"] is None
+    assert ev_pending.json()["resolution_image_url"] is None
+
+    # Resolving sets resolved_at and exposes evidence; old resolution upload is cleaned up
+    ev_resolved = api_ctx.client.post(
+        f"/api/v1/admin/reports/{report_id}/resolution-evidence",
+        files={"file": ("done.jpg", img, "image/jpeg")},
+        data={"resolution_notes": "Completed asphalt patching.", "mark_resolved": "true"},
+    )
+    assert ev_resolved.status_code == 200
+    assert ev_resolved.json()["status"] == "resolved"
+    assert ev_resolved.json()["resolved_at"] is not None
+    assert ev_resolved.json()["resolution_image_url"] is not None
+    res_keys = [k for k in api_ctx.storage.objects if k.startswith(f"resolutions/{report_id}/")]
+    assert len(res_keys) == 1
+
+    # Reopening from resolved -> under_review clears resolved_at/notes and deletes old resolution file
+    reopened = api_ctx.client.patch(
+        f"/api/v1/admin/reports/{report_id}/status",
+        json={"status": "under_review", "reason": "Reopened after citizen feedback."},
+    )
+    assert reopened.status_code == 200
+    assert reopened.json()["status"] == "under_review"
+    assert reopened.json()["resolved_at"] is None
+    assert reopened.json()["resolution_notes"] is None
+    assert reopened.json()["resolution_image_url"] is None
+    res_keys_after = [k for k in api_ctx.storage.objects if k.startswith(f"resolutions/{report_id}/")]
+    assert len(res_keys_after) == 0
+
+
+def test_optional_user_propagates_auth_config_error_and_safe_validation_422(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_JWKS_URL", "")
+    monkeypatch.setenv("SUPABASE_JWT_ISSUER", "")
+    get_settings.cache_clear()
+
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: (yield from [TestingSession()])
+    client = TestClient(app)
+
+    # Supplying a syntactically valid Bearer JWT when auth config is broken must fail loudly (500 AUTH_CONFIG_ERROR)
+    import jwt as pyjwt
+
+    tok = pyjwt.encode({"sub": str(uuid.uuid4())}, "test-secret-at-least-32-bytes-long", algorithm="HS256")
+    res = client.get("/api/v1/reports/public", headers={"Authorization": f"Bearer {tok}"})
+    assert res.status_code == 500
+    assert res.json()["error"]["code"] == "AUTH_CONFIG_ERROR"
+    assert "x-request-id" in res.headers
+
+    # Binary payload for a Form field triggers RequestValidationError with bytes input -> must return 422, not 500
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        uuid.uuid4(), "u@test.local", "User", "citizen"
+    )
+    bad_body = client.post(
+        "/api/v1/reports",
+        files={"file": ("p.jpg", _jpeg_bytes(), "image/jpeg"), "description": ("d", b"\x80\x81", "application/octet-stream")},
+        data={"issue_type": "pothole", "latitude": "23.78", "longitude": "90.40"},
+    )
+    assert bad_body.status_code == 422
+    assert bad_body.json()["error"]["code"] == "VALIDATION_ERROR"
+    get_settings.cache_clear()
+
+
+def test_production_disables_openapi_docs(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("ENABLE_API_DOCS", raising=False)
+    get_settings.cache_clear()
+    prod_app = create_app()
+    client = TestClient(prod_app)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+    get_settings.cache_clear()

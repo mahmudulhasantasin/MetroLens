@@ -1,6 +1,6 @@
 # Project Context — MetroLens
 
-- **Phase**: Priorities 1, 2, and 3 Implemented, Pushed (`main`), & Live DB Migrated (SQL Migrations `001`–`005` applied & RLS/grants verified on live Supabase)
+- **Phase**: Priorities 1, 2, 3, and Audit Hardening Implemented (SQL Migrations `001`–`005` applied on live Supabase; `006_audit_hardening.sql` pending operator apply on live Supabase)
 - **License**: `AGPL-3.0` (`LICENSE` at root) with `THIRD_PARTY_NOTICES.md` attribution; third-party provenance discrepancies kept explicitly documented.
 - **Architecture**: Modular Monolith (Next.js App Router + FastAPI + Supabase Postgres/Auth/Storage)
 - **API Prefix**: `/api/v1` (plus `/health`, `/ready`, `/health/ready`)

@@ -45,6 +45,8 @@ export interface TranslationBundle {
     email: string;
     password: string;
     signingIn: string;
+    signedInToast: string;
+    signInFailed: string;
     needAccount: string;
     registerTitle: string;
     registerSubtitle: string;
@@ -52,9 +54,13 @@ export interface TranslationBundle {
     passwordHint: string;
     creatingAccount: string;
     createAccount: string;
+    accountCreatedToast: string;
+    confirmEmailNotice: string;
+    registrationFailed: string;
     alreadyRegistered: string;
   };
   categories: Record<IssueType, string>;
+  categoryDescriptions: Record<IssueType, string>;
   statuses: Record<ReportStatus, string>;
   severities: Record<SeverityLevel, string>;
   priorities: Record<PriorityLevel, string>;
@@ -77,18 +83,128 @@ export interface TranslationBundle {
   reportNew: {
     title: string;
     subtitle: string;
+    authGateDesc: string;
+    stepsAriaLabel: string;
+    step1Label: string;
+    step2Label: string;
+    step3Label: string;
+    issueCategory: string;
+    aiOptionBadge: string;
+    manualModePrefix: string;
+    manualModeSuffix: string;
+    photoLabel: string;
+    choosePhoto: string;
+    takePhoto: string;
+    exifNotice: string;
+    fileTooLargeError: string;
+    missingPhotoError: string;
+    confirmAiRequiredError: string;
+    missingLocationError: string;
+    shortDescriptionError: string;
+    gpsUnavailableError: string;
+    gpsFailedError: string;
+    gpsCapturedToast: string;
+    aiFailedError: string;
+    submitFailedError: string;
+    submittedToastTitle: string;
+    copiedToast: string;
+    copyFailedToast: string;
+    aiScreeningTitle: string;
+    aiScreeningHint: string;
+    runAiButton: string;
+    rerunAiButton: string;
+    runningAiButton: string;
+    detectionsLabel: string;
+    latencyLabel: string;
+    modelLabel: string;
+    suggestedHeuristic: string;
+    confirmAiResult: string;
+    confirmPothole: string;
+    rejectFalsePositive: string;
+    noPotholeDetected: string;
+    pinLocationTitle: string;
+    useCurrentGps: string;
+    selectedLocationPrefix: string;
+    locationHint: string;
     duplicateTitle: string;
     duplicateNote: string;
+    pendingNearbyNote: string;
+    areaLabel: string;
+    areaHint: string;
+    areaPlaceholder: string;
+    severityLabel: string;
+    severitySourcePrefix: string;
+    descriptionLabel: string;
+    descriptionHint: string;
+    descriptionPlaceholder: string;
     reviewPreview: string;
+    previewHeading: string;
+    previewSubheading: string;
+    aiDetectedConfirmed: string;
+    aiDetectedRejected: string;
+    aiScreenedNone: string;
+    manualReportBadge: string;
+    coordinatesLabel: string;
+    areaLandmarkLabel: string;
+    notSpecified: string;
+    descriptionHeading: string;
+    backToEdit: string;
+    uploadingSubmitting: string;
     submitReport: string;
+    submittedHeading: string;
+    submittedSubheading: string;
+    trackingIdLabel: string;
+    copyButton: string;
+    referenceUuid: string;
+    submittedAtLabel: string;
+    viewReportTimeline: string;
+    submitAnother: string;
+    backToDashboard: string;
   };
   dashboard: {
     welcome: string;
     subtitle: string;
+    authGateDesc: string;
+    loadFailed: string;
     newReport: string;
+    totalSubmitted: string;
+    totalSubmittedHint: string;
+    pendingReview: string;
+    submittedCountSuffix: string;
+    underReviewCountSuffix: string;
+    verifiedActive: string;
+    verifiedActiveHint: string;
+    resolvedLabel: string;
+    resolvedHint: string;
+    statusOverviewTitle: string;
+    statusBarAriaLabel: string;
     recentReports: string;
+    viewAll: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    submitFirst: string;
     nearbyTitle: string;
+    nearbyPrivacyHint: string;
     nearbyButton: string;
+    nearbyGeoUnavailable: string;
+    nearbyFetchFailed: string;
+    nearbyPermissionDenied: string;
+    retryLocation: string;
+    nearbyEmpty: string;
+    kmAway: string;
+    openFullMap: string;
+  };
+  reportDetail: {
+    publicBadge: string;
+    publicNotice: string;
+    backToPublicMap: string;
+    backToMyReports: string;
+    signInForPrivate: string;
+    notFound: string;
+    statusTimeline: string;
+    pinnedLocation: string;
+    submittedDetails: string;
+    communityConfirmations: string;
   };
   myReports: {
     title: string;
@@ -121,8 +237,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
         "MetroLens helps citizens document potholes, waterlogging, waste piles, damaged sidewalks, streetlights, and road signage. Pothole photos are screened server-side via ONNX Runtime, confirmed by citizens, pinned on OpenStreetMap, and published only after moderator verification.",
       reportCta: "Report a Road Hazard",
       mapCta: "View Verified Public Map",
-      totalReports: "Total Submitted Reports",
-      verifiedHazards: "Verified Hazards",
+      totalReports: "Published Civic Reports",
+      verifiedHazards: "Verified & Active Hazards",
       resolvedReports: "Resolved Reports",
       statsOffline: "Live database stats unavailable while backend is offline or waking.",
       statsLive: "Live count from PostgreSQL records.",
@@ -147,6 +263,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       email: "Email",
       password: "Password",
       signingIn: "Signing in...",
+      signedInToast: "Signed in to MetroLens",
+      signInFailed: "Sign in failed.",
       needAccount: "Need an account?",
       registerTitle: "Create Citizen Account",
       registerSubtitle: "Report road hazards and track verification updates in your area.",
@@ -154,6 +272,9 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       passwordHint: "Minimum 6 characters",
       creatingAccount: "Creating account...",
       createAccount: "Create Account",
+      accountCreatedToast: "Account created",
+      confirmEmailNotice: "Account created! Please check your email to confirm your address before signing in.",
+      registrationFailed: "Registration failed.",
       alreadyRegistered: "Already registered?",
     },
     categories: {
@@ -164,6 +285,15 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       damaged_sidewalk: "Damaged Sidewalk",
       road_sign_damage: "Road Sign Damage",
       other: "Other Civic Issues",
+    },
+    categoryDescriptions: {
+      pothole: "Road surface craters, asphalt collapse, or deep wheel-track damage.",
+      waterlogging: "Standing stormwater, blocked drains, or flooded roadway sections.",
+      garbage: "Uncollected roadside waste piles, illegal dumping, or overflowing bins.",
+      broken_streetlight: "Unlit, flickering, or physically damaged public street lamps.",
+      damaged_sidewalk: "Cracked pavement slabs, open utility pits, or obstructed footpaths.",
+      road_sign_damage: "Bent, missing, obscured, or unreadable traffic and street signage.",
+      other: "Any public infrastructure hazard not covered by the categories above.",
     },
     statuses: {
       pending: "Submitted",
@@ -206,19 +336,134 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       title: "Submit Civic Hazard Report",
       subtitle:
         "AI pothole screening is available exclusively for pothole reports. All other categories are submitted as manual citizen reports.",
+      authGateDesc: "Sign in to upload road hazard photos and run optional pothole AI screening.",
+      stepsAriaLabel: "Reporting workflow steps",
+      step1Label: "1. Evidence & Location",
+      step2Label: "2. Review Preview",
+      step3Label: "3. Tracking ID",
+      issueCategory: "Issue Category",
+      aiOptionBadge: "AI Option",
+      manualModePrefix: "Manual mode:",
+      manualModeSuffix: "reports are submitted for human moderator review without AI inference.",
+      photoLabel: "Supporting Photo (JPEG, PNG, WebP ≤ 5 MB)",
+      choosePhoto: "Choose road hazard photo",
+      takePhoto: "Take Photo with Camera",
+      exifNotice: "EXIF metadata is stripped automatically before storage",
+      fileTooLargeError: "Image exceeds the 5 MB upload limit.",
+      missingPhotoError: "Please attach a supporting photo (JPEG, PNG, or WebP).",
+      confirmAiRequiredError: "Please confirm or reject the AI pothole detection before continuing.",
+      missingLocationError: "Please capture GPS coordinates or click a pin on the map.",
+      shortDescriptionError: "Please write at least 10 characters describing the hazard.",
+      gpsUnavailableError: "Browser geolocation is unavailable. Click on the map instead.",
+      gpsFailedError: "Could not acquire GPS fix. Click on the map to pick a location manually.",
+      gpsCapturedToast: "GPS coordinates captured",
+      aiFailedError: "AI detection failed.",
+      submitFailedError: "Report submission failed.",
+      submittedToastTitle: "Hazard report submitted",
+      copiedToast: "Tracking ID copied",
+      copyFailedToast: "Could not copy to clipboard",
+      aiScreeningTitle: "Optional AI Pothole Screening (YOLOv8s ONNX)",
+      aiScreeningHint: "Runs server-side on CPU; cold wake-up on free hosting may take up to 30s.",
+      runAiButton: "Run AI Detection",
+      rerunAiButton: "Re-run Detection",
+      runningAiButton: "Running AI...",
+      detectionsLabel: "Detections",
+      latencyLabel: "Latency",
+      modelLabel: "Model",
+      suggestedHeuristic: "Suggested heuristic severity:",
+      confirmAiResult: "Confirm AI result:",
+      confirmPothole: "Confirm Pothole",
+      rejectFalsePositive: "Reject False Positive",
+      noPotholeDetected:
+        "No potholes detected above confidence threshold. You can still submit this report for human review.",
+      pinLocationTitle: "Pin Location (GPS or Map Click)",
+      useCurrentGps: "Use Current GPS",
+      selectedLocationPrefix: "Selected:",
+      locationHint: "Click anywhere on the map or press Use Current GPS.",
       duplicateTitle: "Possible Duplicate Reports Nearby",
       duplicateNote:
-        "Active reports of the same category already exist nearby. You may still submit if this is a distinct hazard.",
+        "Active approved reports of the same category already exist nearby. You may still submit if this is a distinct hazard.",
+      pendingNearbyNote: "unmoderated report(s) in this category are also awaiting moderator review nearby.",
+      areaLabel: "Area / Neighborhood",
+      areaHint: "Optional locality name for public map search",
+      areaPlaceholder: "e.g., Banani Road 11",
+      severityLabel: "Severity",
+      severitySourcePrefix: "Source:",
+      descriptionLabel: "Hazard Description",
+      descriptionHint: "Include lane impact, nearby landmarks, or pedestrian risk (min 10 chars)",
+      descriptionPlaceholder: "Describe the hazard location, road lane impact, and visibility...",
       reviewPreview: "Review Report Preview",
+      previewHeading: "Preview Report Before Submission",
+      previewSubheading: "Verify your photo, category, coordinates, and description before uploading.",
+      aiDetectedConfirmed: "confirmed by you",
+      aiDetectedRejected: "rejected by you",
+      aiScreenedNone: "AI screened (no pothole box above threshold)",
+      manualReportBadge: "Manual citizen report (no AI detection)",
+      coordinatesLabel: "Coordinates",
+      areaLandmarkLabel: "Area / Landmark",
+      notSpecified: "Not specified",
+      descriptionHeading: "Description",
+      backToEdit: "Back to Edit",
+      uploadingSubmitting: "Uploading & Submitting...",
       submitReport: "Confirm & Submit Report",
+      submittedHeading: "Report Submitted for Moderation",
+      submittedSubheading:
+        "Your evidence has been stored privately. Moderators will review it before publishing to the public map.",
+      trackingIdLabel: "Report Tracking ID",
+      copyButton: "Copy",
+      referenceUuid: "Reference UUID:",
+      submittedAtLabel: "Submitted At",
+      viewReportTimeline: "View Report & Status Timeline",
+      submitAnother: "Submit Another Report",
+      backToDashboard: "Back to Dashboard",
     },
     dashboard: {
       welcome: "Welcome",
       subtitle: "Track your submitted road hazard reports, monitor moderation progress, and report new issues.",
+      authGateDesc: "Please sign in to view your citizen dashboard.",
+      loadFailed: "Failed to load dashboard.",
       newReport: "New Hazard Report",
+      totalSubmitted: "Total Submitted",
+      totalSubmittedHint: "All hazard reports filed by you",
+      pendingReview: "Pending & Review",
+      submittedCountSuffix: "submitted",
+      underReviewCountSuffix: "under review",
+      verifiedActive: "Verified Active",
+      verifiedActiveHint: "Published on the public hazard map",
+      resolvedLabel: "Resolved",
+      resolvedHint: "Closed after remediation",
+      statusOverviewTitle: "Report Status Overview",
+      statusBarAriaLabel: "Status distribution bar",
       recentReports: "Recent Reports",
+      viewAll: "View all",
+      emptyTitle: "No reports submitted yet",
+      emptyDescription:
+        "Document a road pothole, streetlight fault, drainage blockage, or waste pile to track its moderation status.",
+      submitFirst: "Submit First Report",
       nearbyTitle: "Nearby Verified Issues",
+      nearbyPrivacyHint:
+        "Optionally share your browser location to inspect approved public hazards within 10 km. Coordinates stay in memory for this lookup only.",
       nearbyButton: "Check Nearby Public Issues",
+      nearbyGeoUnavailable: "Browser geolocation is unavailable on this device.",
+      nearbyFetchFailed: "Could not fetch nearby public hazards.",
+      nearbyPermissionDenied: "Location permission was declined. Enable location access or browse the Public Map.",
+      retryLocation: "Retry Location",
+      nearbyEmpty: "No verified public hazards found within 10 km of your location.",
+      kmAway: "km away",
+      openFullMap: "Open Full Public Map",
+    },
+    reportDetail: {
+      publicBadge: "Public Verified Record",
+      publicNotice:
+        "Public summary view. Citizen identities, private photos, and internal moderator notes are withheld for privacy.",
+      backToPublicMap: "Back to Public Map",
+      backToMyReports: "Back to My Reports",
+      signInForPrivate: "Sign in to view your private evidence photo and moderation timeline",
+      notFound: "Report not found or not yet approved for public display.",
+      statusTimeline: "Status Timeline",
+      pinnedLocation: "Pinned Location",
+      submittedDetails: "Submitted Details",
+      communityConfirmations: "Community Confirmations",
     },
     myReports: {
       title: "My Reports",
@@ -250,8 +495,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
         "MetroLens নাগরিকদের রাস্তার গর্ত, জলাবদ্ধতা, আবর্জনা, ভাঙা ফুটপাত, নষ্ট সড়কবাতি এবং ট্রাফিক চিহ্নের ছবি ও অবস্থান জমা দিতে সাহায্য করে। শুধু রাস্তার গর্তের ছবিতে সার্ভার-সাইড ONNX AI যাচাই ব্যবহৃত হয় এবং মডারেটর অনুমোদনের পরই ম্যাপে প্রকাশ করা হয়।",
       reportCta: "রাস্তার সমস্যা রিপোর্ট করুন",
       mapCta: "যাচাইকৃত পাবলিক ম্যাপ দেখুন",
-      totalReports: "মোট জমাকৃত রিপোর্ট",
-      verifiedHazards: "যাচাইকৃত সমস্যা",
+      totalReports: "প্রকাশিত নাগরিক রিপোর্ট",
+      verifiedHazards: "যাচাইকৃত সক্রিয় সমস্যা",
       resolvedReports: "সমাধানকৃত রিপোর্ট",
       statsOffline: "সার্ভার অফলাইন বা চালু হওয়ার সময় লাইভ পরিসংখ্যান পাওয়া যায়নি।",
       statsLive: "PostgreSQL ডাটাবেস থেকে সরাসরি প্রাপ্ত সংখ্যা।",
@@ -276,6 +521,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       email: "ইমেইল",
       password: "পাসওয়ার্ড",
       signingIn: "সাইন ইন হচ্ছে...",
+      signedInToast: "MetroLens-এ সাইন ইন সম্পন্ন হয়েছে",
+      signInFailed: "সাইন ইন ব্যর্থ হয়েছে।",
       needAccount: "নতুন অ্যাকাউন্ট প্রয়োজন?",
       registerTitle: "নাগরিক অ্যাকাউন্ট তৈরি করুন",
       registerSubtitle: "রাস্তার সমস্যা জানান এবং যাচাইয়ের অগ্রগতি অনুসরণ করুন।",
@@ -283,6 +530,9 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       passwordHint: "কমপক্ষে ৬ অক্ষর",
       creatingAccount: "অ্যাকাউন্ট তৈরি হচ্ছে...",
       createAccount: "অ্যাকাউন্ট তৈরি করুন",
+      accountCreatedToast: "অ্যাকাউন্ট তৈরি হয়েছে",
+      confirmEmailNotice: "অ্যাকাউন্ট তৈরি হয়েছে! সাইন ইন করার আগে আপনার ইমেইল যাচাই করুন।",
+      registrationFailed: "নিবন্ধন ব্যর্থ হয়েছে।",
       alreadyRegistered: "আগে থেকেই নিবন্ধিত?",
     },
     categories: {
@@ -293,6 +543,15 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       damaged_sidewalk: "ক্ষতিগ্রস্ত ফুটপাত",
       road_sign_damage: "ক্ষতিগ্রস্ত সড়ক চিহ্ন",
       other: "অন্যান্য নাগরিক সমস্যা",
+    },
+    categoryDescriptions: {
+      pothole: "রাস্তার গর্ত, অ্যাসফল্ট ভেঙে যাওয়া বা চাকার দাগে গভীর ক্ষতি।",
+      waterlogging: "জমে থাকা বৃষ্টির পানি, বন্ধ ড্রেন বা প্লাবিত সড়ক অংশ।",
+      garbage: "রাস্তার পাশে জমে থাকা বর্জ্য, অবৈধ আবর্জনা ফেলা বা উপচে পড়া ডাস্টবিন।",
+      broken_streetlight: "জ্বলে না, ঝিকিমিকি করে বা ভেঙে যাওয়া রাস্তার বাতি।",
+      damaged_sidewalk: "ভাঙা ফুটপাত, খোলা ইউটিলিটি গর্ত বা চলাচলে বাধা।",
+      road_sign_damage: "বাঁকা, অনুপস্থিত, ঢাকা পড়া বা অস্পষ্ট ট্রাফিক চিহ্ন।",
+      other: "উপরের তালিকার বাইরে যেকোনো নাগরিক অবকাঠামো সমস্যা।",
     },
     statuses: {
       pending: "জমাকৃত",
@@ -335,19 +594,133 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       title: "নাগরিক সমস্যা রিপোর্ট করুন",
       subtitle:
         "AI স্ক্রিনিং শুধুমাত্র রাস্তার গর্তের জন্য উপলব্ধ। অন্যান্য সব ক্যাটাগরি ম্যানুয়াল রিপোর্ট হিসেবে জমা হয়।",
+      authGateDesc: "রাস্তার সমস্যার ছবি আপলোড ও ঐচ্ছিক AI যাচাই চালাতে সাইন ইন করুন।",
+      stepsAriaLabel: "রিপোর্ট জমার ধাপসমূহ",
+      step1Label: "১. ছবি ও অবস্থান",
+      step2Label: "২. প্রিভিউ যাচাই",
+      step3Label: "৩. ট্র্যাকিং আইডি",
+      issueCategory: "সমস্যার ধরন",
+      aiOptionBadge: "AI সুবিধা",
+      manualModePrefix: "ম্যানুয়াল মোড:",
+      manualModeSuffix: "রিপোর্টগুলো AI ছাড়াই মডারেটর পর্যালোচনার জন্য জমা হয়।",
+      photoLabel: "সহায়ক ছবি (JPEG, PNG, WebP ≤ ৫ MB)",
+      choosePhoto: "রাস্তার সমস্যার ছবি নির্বাচন করুন",
+      takePhoto: "ক্যামেরা দিয়ে ছবি তুলুন",
+      exifNotice: "সংরক্ষণের আগে EXIF মেটাডেটা স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়",
+      fileTooLargeError: "ছবির আকার ৫ MB আপলোড সীমা ছাড়িয়েছে।",
+      missingPhotoError: "অনুগ্রহ করে একটি সহায়ক ছবি (JPEG, PNG, বা WebP) যুক্ত করুন।",
+      confirmAiRequiredError: "এগিয়ে যাওয়ার আগে AI শনাক্তকরণ ফলাফল নিশ্চিত বা বাতিল করুন।",
+      missingLocationError: "অনুগ্রহ করে GPS অবস্থান নিন বা ম্যাপে পিন করুন।",
+      shortDescriptionError: "অনুগ্রহ করে কমপক্ষে ১০ অক্ষরে সমস্যার বিবরণ লিখুন।",
+      gpsUnavailableError: "ব্রাউজার লোকেশন পাওয়া যাচ্ছে না। অনুগ্রহ করে ম্যাপে ক্লিক করুন।",
+      gpsFailedError: "GPS পাওয়া যায়নি। ম্যাপে ক্লিক করে ম্যানুয়ালি অবস্থান নির্বাচন করুন।",
+      gpsCapturedToast: "GPS অবস্থান সংগৃহীত হয়েছে",
+      aiFailedError: "AI শনাক্তকরণ ব্যর্থ হয়েছে।",
+      submitFailedError: "রিপোর্ট জমা দেওয়া যায়নি।",
+      submittedToastTitle: "রিপোর্ট জমা হয়েছে",
+      copiedToast: "ট্র্যাকিং আইডি কপি হয়েছে",
+      copyFailedToast: "ক্লিপবোর্ডে কপি করা যায়নি",
+      aiScreeningTitle: "ঐচ্ছিক AI গর্ত শনাক্তকরণ (YOLOv8s ONNX)",
+      aiScreeningHint: "সার্ভার CPU-তে চলে; ফ্রি হোস্টিং ঘুম থেকে উঠতে ৩০ সেকেন্ড পর্যন্ত লাগতে পারে।",
+      runAiButton: "AI যাচাই চালান",
+      rerunAiButton: "পুনরায় যাচাই করুন",
+      runningAiButton: "AI চলছে...",
+      detectionsLabel: "শনাক্ত",
+      latencyLabel: "সময়",
+      modelLabel: "মডেল",
+      suggestedHeuristic: "প্রস্তাবিত হিউরিস্টিক তীব্রতা:",
+      confirmAiResult: "AI ফলাফল নিশ্চিত করুন:",
+      confirmPothole: "গর্ত নিশ্চিত করুন",
+      rejectFalsePositive: "ভুল শনাক্ত বাতিল করুন",
+      noPotholeDetected:
+        "নির্ধারিত সীমার উপরে কোনো গর্ত শনাক্ত হয়নি। তবুও আপনি মানব পর্যালোচনার জন্য জমা দিতে পারেন।",
+      pinLocationTitle: "অবস্থান পিন করুন (GPS বা ম্যাপ ক্লিক)",
+      useCurrentGps: "বর্তমান GPS নিন",
+      selectedLocationPrefix: "নির্বাচিত:",
+      locationHint: "ম্যাপের যেকোনো স্থানে ক্লিক করুন বা বর্তমান GPS বোতাম চাপুন।",
       duplicateTitle: "কাছাকাছি সম্ভাব্য একই ধরনের রিপোর্ট পাওয়া গেছে",
       duplicateNote:
-        "একই ক্যাটাগরির সক্রিয় রিপোর্ট কাছাকাছি রয়েছে। এটি ভিন্ন সমস্যা হলে তবুও জমা দিতে পারেন।",
+        "একই ক্যাটাগরির অনুমোদিত রিপোর্ট কাছাকাছি রয়েছে। এটি ভিন্ন সমস্যা হলে তবুও জমা দিতে পারেন।",
+      pendingNearbyNote: "টি অ-অনুমোদিত রিপোর্টও কাছাকাছি মডারেটর পর্যালোচনার অপেক্ষায় রয়েছে।",
+      areaLabel: "এলাকা / মহল্লা",
+      areaHint: "পাবলিক ম্যাপে খোঁজার জন্য ঐচ্ছিক এলাকার নাম",
+      areaPlaceholder: "যেমন: বনানী রোড ১১",
+      severityLabel: "তীব্রতা",
+      severitySourcePrefix: "উৎস:",
+      descriptionLabel: "সমস্যার বিবরণ",
+      descriptionHint: "লেনের প্রভাব, কাছের ল্যান্ডমার্ক বা পথচারী ঝুঁকি লিখুন (কমপক্ষে ১০ অক্ষর)",
+      descriptionPlaceholder: "সমস্যার স্থান, রাস্তার প্রভাব ও দৃশ্যমানতা বর্ণনা করুন...",
       reviewPreview: "রিপোর্ট প্রিভিউ দেখুন",
+      previewHeading: "জমা দেওয়ার আগে প্রিভিউ যাচাই করুন",
+      previewSubheading: "আপলোড করার আগে ছবি, ধরন, অবস্থান ও বিবরণ মিলিয়ে নিন।",
+      aiDetectedConfirmed: "আপনি নিশ্চিত করেছেন",
+      aiDetectedRejected: "আপনি বাতিল করেছেন",
+      aiScreenedNone: "AI যাচাই সম্পন্ন (সীমার উপরে গর্ত মেলেনি)",
+      manualReportBadge: "ম্যানুয়াল নাগরিক রিপোর্ট (AI ছাড়া)",
+      coordinatesLabel: "স্থানাঙ্ক",
+      areaLandmarkLabel: "এলাকা / ল্যান্ডমার্ক",
+      notSpecified: "উল্লেখ নেই",
+      descriptionHeading: "বিবরণ",
+      backToEdit: "সম্পাদনায় ফিরুন",
+      uploadingSubmitting: "আপলোড ও জমা হচ্ছে...",
       submitReport: "নিশ্চিত করে রিপোর্ট জমা দিন",
+      submittedHeading: "মডারেশনের জন্য রিপোর্ট জমা হয়েছে",
+      submittedSubheading:
+        "আপনার ছবি ব্যক্তিগতভাবে সংরক্ষিত হয়েছে। পাবলিক ম্যাপে প্রকাশের আগে মডারেটর যাচাই করবেন।",
+      trackingIdLabel: "রিপোর্ট ট্র্যাকিং আইডি",
+      copyButton: "কপি",
+      referenceUuid: "রেফারেন্স UUID:",
+      submittedAtLabel: "জমার সময়",
+      viewReportTimeline: "রিপোর্ট ও টাইমলাইন দেখুন",
+      submitAnother: "আরেকটি রিপোর্ট জমা দিন",
+      backToDashboard: "ড্যাশবোর্ডে ফিরুন",
     },
     dashboard: {
       welcome: "স্বাগতম",
       subtitle: "আপনার জমাকৃত রিপোর্টের অবস্থা দেখুন এবং নতুন সমস্যা জানান।",
+      authGateDesc: "আপনার ড্যাশবোর্ড দেখতে সাইন ইন করুন।",
+      loadFailed: "ড্যাশবোর্ড লোড করা যায়নি।",
       newReport: "নতুন রিপোর্ট",
+      totalSubmitted: "মোট জমাকৃত",
+      totalSubmittedHint: "আপনার জমা দেওয়া সব রিপোর্ট",
+      pendingReview: "অপেক্ষমাণ ও পর্যালোচনা",
+      submittedCountSuffix: "জমাকৃত",
+      underReviewCountSuffix: "পর্যালোচনাধীন",
+      verifiedActive: "যাচাইকৃত সক্রিয়",
+      verifiedActiveHint: "পাবলিক ম্যাপে প্রকাশিত",
+      resolvedLabel: "সমাধানকৃত",
+      resolvedHint: "সমাধানের পর বন্ধ",
+      statusOverviewTitle: "রিপোর্ট অবস্থার সারসংক্ষেপ",
+      statusBarAriaLabel: "অবস্থা বণ্টন বার",
       recentReports: "সাম্প্রতিক রিপোর্ট",
+      viewAll: "সব দেখুন",
+      emptyTitle: "এখনও কোনো রিপোর্ট জমা হয়নি",
+      emptyDescription: "রাস্তার গর্ত, বাতি নষ্ট, জলাবদ্ধতা বা বর্জ্যের সমস্যা জমা দিয়ে অগ্রগতি ট্র্যাক করুন।",
+      submitFirst: "প্রথম রিপোর্ট জমা দিন",
       nearbyTitle: "কাছাকাছি যাচাইকৃত সমস্যা",
+      nearbyPrivacyHint:
+        "১০ কিমির মধ্যে অনুমোদিত পাবলিক সমস্যা দেখতে ঐচ্ছিকভাবে আপনার অবস্থান শেয়ার করুন। স্থানাঙ্ক সংরক্ষণ করা হয় না।",
       nearbyButton: "কাছাকাছি পাবলিক সমস্যা দেখুন",
+      nearbyGeoUnavailable: "এই ডিভাইসে ব্রাউজার লোকেশন পাওয়া যাচ্ছে না।",
+      nearbyFetchFailed: "কাছাকাছি পাবলিক সমস্যা আনা যায়নি।",
+      nearbyPermissionDenied: "লোকেশন অনুমতি বাতিল হয়েছে। অনুমতি দিন অথবা পাবলিক ম্যাপ দেখুন।",
+      retryLocation: "আবার চেষ্টা করুন",
+      nearbyEmpty: "আপনার অবস্থানের ১০ কিমির মধ্যে কোনো যাচাইকৃত সমস্যা পাওয়া যায়নি।",
+      kmAway: "কিমি দূরে",
+      openFullMap: "সম্পূর্ণ পাবলিক ম্যাপ খুলুন",
+    },
+    reportDetail: {
+      publicBadge: "পাবলিক যাচাইকৃত তথ্য",
+      publicNotice:
+        "পাবলিক সারসংক্ষেপ দৃশ্য। গোপনীয়তার স্বার্থে নাগরিকের পরিচয়, প্রাইভেট ছবি ও অভ্যন্তরীণ নোট দেখানো হয় না।",
+      backToPublicMap: "পাবলিক ম্যাপে ফিরুন",
+      backToMyReports: "আমার রিপোর্টে ফিরুন",
+      signInForPrivate: "প্রাইভেট ছবি ও পূর্ণ টাইমলাইন দেখতে সাইন ইন করুন",
+      notFound: "রিপোর্ট পাওয়া যায়নি বা এখনও পাবলিক প্রদর্শনের জন্য অনুমোদিত হয়নি।",
+      statusTimeline: "অবস্থার টাইমলাইন",
+      pinnedLocation: "পিন করা অবস্থান",
+      submittedDetails: "জমাকৃত বিবরণ",
+      communityConfirmations: "নাগরিক নিশ্চিতকরণ",
     },
     myReports: {
       title: "আমার রিপোর্টসমূহ",

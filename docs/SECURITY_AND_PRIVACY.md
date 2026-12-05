@@ -17,7 +17,7 @@
   - Neither `/api/v1/auth/verify` nor `PATCH /api/v1/reports/{id}` accepts a `role` field.
   - Admin accounts are promoted exclusively via a trusted SQL statement or admin CLI script run with direct DB/service credentials.
 - **Endpoint Enforcement**:
-  - Public: `GET /health`, `GET /health/ready`, `GET /api/v1/reports/public`, `GET /api/v1/public/stats`.
+  - Public: `GET /health`, `GET /health/ready`, `GET /api/v1/reports/public`, `GET /api/v1/reports/public/{id}`, `GET /api/v1/public/stats`, `GET /api/v1/public/area-health`.
   - Authenticated (`citizen` or `admin`): `POST /api/v1/auth/verify`, `POST /api/v1/detection/potholes`, `POST /api/v1/reports`, `GET /api/v1/reports/me`, `GET/PATCH /api/v1/reports/{id}` (owner check enforced in SQL/service).
   - Admin Only: `GET /api/v1/admin/reports`, `PATCH /api/v1/admin/reports/{id}/status`, `GET /api/v1/admin/analytics`.
 
@@ -28,7 +28,7 @@
   - Read other users' private reports or `admin_notes`.
   - Modify `reports.status` or `profiles.role`.
   - Read `detection_logs` belonging to other users.
-- Public map data is served strictly through FastAPI `GET /api/v1/reports/public` (filtering `status IN ('verified', 'resolved')` and returning a sanitized DTO without `user_id` or `image_path`).
+- Public map data is served strictly through FastAPI `GET /api/v1/reports/public` and `GET /api/v1/reports/public/{id}` (filtering `status IN ('verified', 'in_progress', 'resolved')`, scrubbing email/phone PII from public descriptions, and returning a sanitized DTO without `user_id` or `image_path`).
 
 ## 4. Image Upload & Storage Security
 
@@ -39,7 +39,7 @@
   4. Re-encode or strip EXIF metadata before storing to eliminate embedded GPS/device serial metadata.
 - **Secure Naming & Private Bucket**:
   - Files are stored in private bucket `report-images` under `reports/{user_id}/{uuid4}.{ext}`—never trusting client filenames.
-  - Short-lived signed URLs (`300s` TTL) are generated server-side only for the report owner or an admin.
+  - Short-lived signed URLs (`1800s` TTL) are generated server-side only for the report owner or an admin.
 
 ## 5. Secrets Management & Environment Boundaries
 

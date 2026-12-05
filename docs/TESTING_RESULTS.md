@@ -1,13 +1,13 @@
 # MetroLens — Local Verification & Smoke Test Results
 
-**Date**: 2026-12-04  
-**Environment**: Windows, Python `3.14.4` (`backend/.venv`), `onnxruntime==1.32.0`, `intra_op_num_threads=1`, `enable_mem_pattern=False`.
+**Date**: 2026-12-05  
+**Environment**: Windows, Python `3.14.4` (`backend/.venv`), `onnxruntime`, `intra_op_num_threads=1`, `enable_mem_pattern=False`.
 
 ---
 
 ## 1. Automated Backend Tests (`pytest -v tests/unit tests/api`)
 
-- **Result**: **19 passed, 0 failed** (`4.45s`, post-audit security fixes).
+- **Result**: **33 passed, 0 failed** (`7.25s`, post-audit hardening fixes).
 - **Unit Tests (`tests/unit/test_detection_and_validation.py`)**:
   - `test_valid_jpeg_strips_exif_and_preserves_dims` — PASSED
   - `test_rejects_fake_extension_magic_bytes` — PASSED
@@ -17,6 +17,10 @@
   - `test_preprocess_letterbox_shape_and_range` — PASSED
   - `test_postprocess_filters_class_applies_nms_and_unscales` — PASSED
   - `test_heuristic_severity_thresholds` — PASSED
+  - `test_validate_model_contract_rejects_out_of_range_class_id` — PASSED
+- **Priority Tests (`tests/unit/test_priority.py`)**:
+  - `test_rule_based_priority_thresholds_and_factors` — PASSED
+  - `test_resolved_report_does_not_accrue_age_points` — PASSED
 - **Security & Rate Limit Tests (`tests/unit/test_security_and_rate_limit.py`)**:
   - `test_jwt_accepts_valid_hs256_token` — PASSED
   - `test_jwt_rejects_wrong_issuer` — PASSED
@@ -26,10 +30,21 @@
   - `test_jwt_verifies_rs256_via_jwks_with_strict_issuer` — PASSED
   - `test_rate_limit_ignores_xff_when_proxy_untrusted` — PASSED
   - `test_rate_limit_uses_rightmost_proxy_hop_preventing_spoofing` — PASSED
+  - `test_rate_limit_key_uses_verified_user_id_and_falls_back_to_ip` — PASSED
 - **API Integration Tests (`tests/api/test_api_flows.py`)**:
   - `test_health_and_unauth_guards` — PASSED
   - `test_full_citizen_to_admin_to_public_map_flow` — PASSED *(SQLite in-memory DB + mocked storage/detector overrides)*
   - `test_severity_provenance_and_detection_log_ownership_enforced` — PASSED
+  - `test_seven_categories_area_search_proximity_and_batch_signing` — PASSED
+  - `test_unexpected_exception_returns_cors_and_safe_error` — PASSED
+  - `test_pre_003_database_without_area_name_column_still_works` — PASSED
+  - `test_admin_lifecycle_audit_history_and_resolution_evidence` — PASSED
+  - `test_priority3_intelligence_and_notifications_flow` — PASSED
+  - `test_duplicate_check_hides_pending_details_and_scrubs_pii` — PASSED
+  - `test_public_stats_excludes_pending_and_rejected_and_public_detail_works` — PASSED
+  - `test_reopen_clears_resolution_evidence_and_cleans_orphans` — PASSED
+  - `test_optional_user_propagates_auth_config_error_and_safe_validation_422` — PASSED
+  - `test_production_disables_openapi_docs` — PASSED
 
 ---
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
+import warnings
 from dataclasses import dataclass
 
 from fastapi import UploadFile, status
@@ -18,9 +20,13 @@ FORMAT_TO_MIME = {
 }
 MIN_IMAGE_DIM = 64
 MAX_IMAGE_DIM = 4096
+MAX_IMAGE_PIXELS = MAX_IMAGE_DIM * MAX_IMAGE_DIM
 
 # Guard Pillow against decompression bombs before decoding pixels.
-Image.MAX_IMAGE_PIXELS = MAX_IMAGE_DIM * MAX_IMAGE_DIM
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+
+# Bound concurrent full-frame image decodes/re-encodes on 512 MB hosts.
+_IMAGE_PROCESS_SEMAPHORE = asyncio.Semaphore(2)
 
 
 @dataclass(frozen=True)
@@ -85,34 +91,41 @@ async def read_and_validate_image(upload: UploadFile, max_bytes: int) -> Validat
         )
 
     try:
-        with Image.open(io.BytesIO(raw)) as probe:
-            probe.verify()
-        with Image.open(io.BytesIO(raw)) as opened:
-            fmt = (opened.format or "").upper()
-            if fmt not in FORMAT_TO_MIME or fmt != sniffed:
-                raise AppError(
-                    "INVALID_IMAGE_TYPE",
-                    "Image container format does not match supported JPEG/PNG/WebP types.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            raw_w, raw_h = opened.size
-            if raw_w < MIN_IMAGE_DIM or raw_h < MIN_IMAGE_DIM:
-                raise AppError(
-                    "IMAGE_TOO_SMALL",
-                    f"Image dimensions must be at least {MIN_IMAGE_DIM}x{MIN_IMAGE_DIM} pixels.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            if raw_w > MAX_IMAGE_DIM or raw_h > MAX_IMAGE_DIM:
-                raise AppError(
-                    "IMAGE_TOO_LARGE",
-                    f"Image dimensions cannot exceed {MAX_IMAGE_DIM}x{MAX_IMAGE_DIM} pixels.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            transposed = ImageOps.exif_transpose(opened)
-            rgb = transposed.convert("RGB")
+        async with _IMAGE_PROCESS_SEMAPHORE:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(io.BytesIO(raw)) as probe:
+                    probe.verify()
+                with Image.open(io.BytesIO(raw)) as opened:
+                    fmt = (opened.format or "").upper()
+                    if fmt not in FORMAT_TO_MIME or fmt != sniffed:
+                        raise AppError(
+                            "INVALID_IMAGE_TYPE",
+                            "Image container format does not match supported JPEG/PNG/WebP types.",
+                            status.HTTP_400_BAD_REQUEST,
+                        )
+                    raw_w, raw_h = opened.size
+                    if raw_w < MIN_IMAGE_DIM or raw_h < MIN_IMAGE_DIM:
+                        raise AppError(
+                            "IMAGE_TOO_SMALL",
+                            f"Image dimensions must be at least {MIN_IMAGE_DIM}x{MIN_IMAGE_DIM} pixels.",
+                            status.HTTP_400_BAD_REQUEST,
+                        )
+                    if (
+                        raw_w > MAX_IMAGE_DIM
+                        or raw_h > MAX_IMAGE_DIM
+                        or (raw_w * raw_h) > MAX_IMAGE_PIXELS
+                    ):
+                        raise AppError(
+                            "IMAGE_TOO_LARGE",
+                            f"Image dimensions cannot exceed {MAX_IMAGE_DIM}x{MAX_IMAGE_DIM} pixels.",
+                            status.HTTP_400_BAD_REQUEST,
+                        )
+                    transposed = ImageOps.exif_transpose(opened)
+                    rgb = transposed.convert("RGB")
     except AppError:
         raise
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
+    except (UnidentifiedImageError, Image.DecompressionBombError, Image.DecompressionBombWarning, OSError) as exc:
         raise AppError(
             "CORRUPT_IMAGE",
             "Uploaded image could not be decoded safely.",

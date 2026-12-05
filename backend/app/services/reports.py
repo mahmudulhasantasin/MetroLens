@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import math
+import re
 import uuid
+import weakref
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import status
 from sqlalchemy import case, column, func, inspect, insert, or_, select, table
@@ -58,14 +61,38 @@ class SchemaCapabilities:
     has_notifications: bool
 
 
-_SCHEMA_CACHE: dict[int, SchemaCapabilities] = {}
+_SCHEMA_CACHE: weakref.WeakKeyDictionary[Any, SchemaCapabilities] = weakref.WeakKeyDictionary()
+_FALLBACK_SCHEMA_CACHE: dict[int, SchemaCapabilities] = {}
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s\-().]{6,}\d)(?!\w)")
+
+
+def clear_schema_cache() -> None:
+    """Clear cached schema capability flags (e.g., on DB re-initialization)."""
+    _SCHEMA_CACHE.clear()
+    _FALLBACK_SCHEMA_CACHE.clear()
+
+
+def scrub_pii(text: str) -> str:
+    """Mask email addresses and phone-like sequences before public display."""
+    cleaned = _EMAIL_RE.sub("[redacted-email]", text)
+    return _PHONE_RE.sub("[redacted-phone]", cleaned)
+
+
+def escape_like(term: str) -> str:
+    """Escape SQL LIKE/ILIKE wildcard characters."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _schema_caps(db: Session) -> SchemaCapabilities:
     """Detect optional migration 003/004/005 columns & tables safely per engine."""
     bind = db.get_bind()
-    key = id(bind)
-    cached = _SCHEMA_CACHE.get(key)
+    engine = getattr(bind, "engine", bind)
+    try:
+        cached = _SCHEMA_CACHE.get(engine)
+    except TypeError:
+        cached = _FALLBACK_SCHEMA_CACHE.get(id(engine))
     if cached is not None:
         return cached
     try:
@@ -92,7 +119,10 @@ def _schema_caps(db: Session) -> SchemaCapabilities:
             has_verifications=False,
             has_notifications=False,
         )
-    _SCHEMA_CACHE[key] = caps
+    try:
+        _SCHEMA_CACHE[engine] = caps
+    except TypeError:
+        _FALLBACK_SCHEMA_CACHE[id(engine)] = caps
     return caps
 
 
@@ -249,6 +279,7 @@ def to_report_detail(
 ) -> ReportDetail:
     has_area = caps.has_area_name if caps is not None else True
     has_res = caps.has_resolution_fields if caps is not None else True
+    is_resolved = report.status == "resolved"
     return ReportDetail(
         id=report.id,
         user_id=report.user_id,
@@ -269,10 +300,10 @@ def to_report_detail(
         admin_notes=report.admin_notes,
         reviewed_by=report.reviewed_by,
         reviewed_at=report.reviewed_at,
-        resolution_image_url=resolution_signed_url,
-        resolution_notes=report.resolution_notes if has_res else None,
-        resolved_by=report.resolved_by if has_res else None,
-        resolved_at=report.resolved_at if has_res else None,
+        resolution_image_url=resolution_signed_url if (has_res and is_resolved) else None,
+        resolution_notes=report.resolution_notes if (has_res and is_resolved) else None,
+        resolved_by=report.resolved_by if (has_res and is_resolved) else None,
+        resolved_at=report.resolved_at if (has_res and is_resolved) else None,
         verification_count=verification_count,
         viewer_verified=viewer_verified,
         priority=_priority_info(report, verification_count),
@@ -471,11 +502,16 @@ def list_my_reports(
     if issue_type:
         base = base.where(Report.issue_type == issue_type)
     if search and search.strip():
-        pattern = f"%{search.strip()}%"
+        pattern = f"%{escape_like(search.strip())}%"
         if caps.has_area_name:
-            base = base.where(or_(Report.description.ilike(pattern), Report.area_name.ilike(pattern)))
+            base = base.where(
+                or_(
+                    Report.description.ilike(pattern, escape="\\"),
+                    Report.area_name.ilike(pattern, escape="\\"),
+                )
+            )
         else:
-            base = base.where(Report.description.ilike(pattern))
+            base = base.where(Report.description.ilike(pattern, escape="\\"))
 
     total = (
         db.scalar(
@@ -636,25 +672,25 @@ def check_duplicate_reports(
     longitude: float,
     radius_meters: int = 150,
 ) -> DuplicateCheckResponse:
-    """Find non-rejected same-category reports within radius_meters (advisory only, zero PII)."""
+    """Find public-visible same-category reports within radius_meters (zero PII; aggregate pending count only)."""
     caps = _schema_caps(db)
     radius_km = radius_meters / 1000.0
     lat_delta = radius_km / 111.0
     cos_lat = max(0.1, abs(math.cos(math.radians(latitude))))
     lng_delta = radius_km / (111.0 * cos_lat)
 
-    query = (
+    public_query = (
         _report_select(caps)
         .where(
             Report.issue_type == issue_type,
-            Report.status != "rejected",
+            Report.status.in_(PUBLIC_VISIBLE_STATUSES),
             Report.latitude.between(latitude - lat_delta, latitude + lat_delta),
             Report.longitude.between(longitude - lng_delta, longitude + lng_delta),
         )
         .order_by(Report.created_at.desc())
         .limit(100)
     )
-    candidates = db.scalars(query).all()
+    candidates = db.scalars(public_query).all()
     matches: list[tuple[Report, int]] = []
     for r in candidates:
         dist_m = int(round(haversine_km(latitude, longitude, r.latitude, r.longitude) * 1000.0))
@@ -669,13 +705,32 @@ def check_duplicate_reports(
             status=r.status,  # type: ignore[arg-type]
             severity=r.severity,  # type: ignore[arg-type]
             area_name=r.area_name if caps.has_area_name else None,
-            description_excerpt=r.description[:120],
+            description_excerpt=scrub_pii(r.description)[:120],
             distance_meters=dist_m,
             created_at=r.created_at,
         )
         for r, dist_m in matches[:5]
     ]
-    return DuplicateCheckResponse(matches=out, radius_meters=radius_meters)
+
+    pending_rows = db.execute(
+        select(Report.latitude, Report.longitude).where(
+            Report.issue_type == issue_type,
+            Report.status.in_(("pending", "submitted", "under_review")),
+            Report.latitude.between(latitude - lat_delta, latitude + lat_delta),
+            Report.longitude.between(longitude - lng_delta, longitude + lng_delta),
+        )
+    ).all()
+    pending_nearby_count = sum(
+        1
+        for p_lat, p_lng in pending_rows
+        if int(round(haversine_km(latitude, longitude, p_lat, p_lng) * 1000.0)) <= radius_meters
+    )
+
+    return DuplicateCheckResponse(
+        matches=out,
+        pending_nearby_count=pending_nearby_count,
+        radius_meters=radius_meters,
+    )
 
 
 def verify_public_report(
@@ -874,11 +929,16 @@ def list_public_reports(
     if severity:
         query = query.where(Report.severity == severity)
     if search and search.strip():
-        pattern = f"%{search.strip()}%"
+        pattern = f"%{escape_like(search.strip())}%"
         if caps.has_area_name:
-            query = query.where(or_(Report.description.ilike(pattern), Report.area_name.ilike(pattern)))
+            query = query.where(
+                or_(
+                    Report.description.ilike(pattern, escape="\\"),
+                    Report.area_name.ilike(pattern, escape="\\"),
+                )
+            )
         else:
-            query = query.where(Report.description.ilike(pattern))
+            query = query.where(Report.description.ilike(pattern, escape="\\"))
 
     if lat is not None and lng is not None:
         lat_delta = radius_km / 111.0
@@ -888,7 +948,11 @@ def list_public_reports(
             Report.latitude.between(lat - lat_delta, lat + lat_delta),
             Report.longitude.between(lng - lng_delta, lng + lng_delta),
         )
-        candidates = db.scalars(query.order_by(Report.created_at.desc()).limit(500)).all()
+        approx_dist_sq = (
+            (Report.latitude - lat) * (Report.latitude - lat)
+            + ((Report.longitude - lng) * cos_lat) * ((Report.longitude - lng) * cos_lat)
+        )
+        candidates = db.scalars(query.order_by(approx_dist_sq.asc(), Report.created_at.desc()).limit(500)).all()
         nearby: list[tuple[Report, float]] = []
         for r in candidates:
             dist = haversine_km(lat, lng, r.latitude, r.longitude)
@@ -905,7 +969,7 @@ def list_public_reports(
             PublicReportItem(
                 id=r.id,
                 issue_type=r.issue_type,  # type: ignore[arg-type]
-                description=r.description,
+                description=scrub_pii(r.description),
                 area_name=r.area_name if caps.has_area_name else None,
                 latitude=r.latitude,
                 longitude=r.longitude,
@@ -953,7 +1017,7 @@ def list_public_reports(
         PublicReportItem(
             id=r.id,
             issue_type=r.issue_type,  # type: ignore[arg-type]
-            description=r.description,
+            description=scrub_pii(r.description),
             area_name=r.area_name if caps.has_area_name else None,
             latitude=r.latitude,
             longitude=r.longitude,
@@ -974,13 +1038,54 @@ def list_public_reports(
     return PublicReportsResponse(items=items, total=int(total), page=page, page_size=page_size)
 
 
+def get_public_report_by_id(
+    db: Session,
+    *,
+    report_id: uuid.UUID,
+    viewer_id: uuid.UUID | None = None,
+) -> PublicReportItem:
+    """Return a single public-visible report with zero PII or private storage paths."""
+    caps = _schema_caps(db)
+    report = db.scalars(
+        _report_select(caps).where(
+            Report.id == report_id,
+            Report.status.in_(PUBLIC_VISIBLE_STATUSES),
+        )
+    ).first()
+    if report is None:
+        raise AppError("NOT_FOUND", "Public report not found.", status.HTTP_404_NOT_FOUND)
+    ver_counts, viewer_set = _fetch_verification_stats(
+        db, [report.id], viewer_id=viewer_id, caps=caps
+    )
+    return PublicReportItem(
+        id=report.id,
+        issue_type=report.issue_type,  # type: ignore[arg-type]
+        description=scrub_pii(report.description),
+        area_name=report.area_name if caps.has_area_name else None,
+        latitude=report.latitude,
+        longitude=report.longitude,
+        distance_km=None,
+        ai_detected=report.ai_detected,
+        ai_confidence=report.ai_confidence,
+        severity=report.severity,  # type: ignore[arg-type]
+        severity_source=report.severity_source,  # type: ignore[arg-type]
+        status=report.status,  # type: ignore[arg-type]
+        verification_count=ver_counts.get(report.id, 0),
+        viewer_verified=(report.id in viewer_set),
+        priority=_priority_info(report, ver_counts.get(report.id, 0)),
+        created_at=report.created_at,
+        updated_at=report.updated_at,
+    )
+
+
 def get_public_stats(db: Session) -> PublicStatsResponse:
+    """Aggregate public-visible report counts only (never pending/rejected volume)."""
     row = db.execute(
         select(
             func.count(Report.id),
-            func.coalesce(func.sum(case((Report.status == "verified", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((Report.status.in_(("verified", "in_progress")), 1), else_=0)), 0),
             func.coalesce(func.sum(case((Report.status == "resolved", 1), else_=0)), 0),
-        )
+        ).where(Report.status.in_(PUBLIC_VISIBLE_STATUSES))
     ).one()
     return PublicStatsResponse(
         total_reports=int(row[0] or 0),

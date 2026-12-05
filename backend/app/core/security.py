@@ -146,5 +146,7 @@ def get_optional_user(
         return None
     try:
         return get_current_user(credentials=credentials, settings=settings, db=db)
-    except AppError:
+    except AppError as exc:
+        if exc.code == "AUTH_CONFIG_ERROR" or exc.status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
+            raise
         return None
