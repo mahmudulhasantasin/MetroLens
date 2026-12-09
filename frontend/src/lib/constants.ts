@@ -16,7 +16,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Pothole",
     description: "Road surface craters, asphalt collapse, or deep wheel-track damage.",
     aiSupported: true,
-    markerColor: "#0f766e",
+    markerColor: "#c3111a",
   },
   {
     value: "waterlogging",
@@ -24,7 +24,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Waterlogging",
     description: "Standing stormwater, blocked drains, or flooded roadway sections.",
     aiSupported: true,
-    markerColor: "#0284c7",
+    markerColor: "#1c4e8a",
   },
   {
     value: "garbage",
@@ -32,7 +32,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Garbage",
     description: "Uncollected roadside waste piles, illegal dumping, or overflowing bins.",
     aiSupported: true,
-    markerColor: "#d97706",
+    markerColor: "#8a5200",
   },
   {
     value: "broken_streetlight",
@@ -40,7 +40,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Streetlight",
     description: "Unlit, flickering, or physically damaged public street lamps.",
     aiSupported: true,
-    markerColor: "#ca8a04",
+    markerColor: "#6f6a1e",
   },
   {
     value: "damaged_sidewalk",
@@ -48,7 +48,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Sidewalk",
     description: "Cracked pavement slabs, open utility pits, or obstructed footpaths.",
     aiSupported: true,
-    markerColor: "#4f46e5",
+    markerColor: "#4b4b7a",
   },
   {
     value: "road_sign_damage",
@@ -56,7 +56,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Road Sign",
     description: "Bent, missing, obscured, or unreadable traffic and street signage.",
     aiSupported: true,
-    markerColor: "#e11d48",
+    markerColor: "#a1552a",
   },
   {
     value: "other",
@@ -64,7 +64,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     shortLabel: "Other",
     description: "Any public infrastructure hazard not covered by the categories above.",
     aiSupported: true,
-    markerColor: "#475569",
+    markerColor: "#63625a",
   },
 ];
 

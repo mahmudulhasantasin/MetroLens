@@ -3,81 +3,421 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================
+   MetroLens — The Urban Record
+   A verified civic record: ink on paper, press red for signal,
+   rules instead of shadows, evidence instead of chrome.
+   ============================================================ */
+
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --fg: #0f172a;
-  --fg-muted: #475569;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
-  --accent-subtle: #f0fdfa;
+  /* Paper + ink */
+  --paper: #eef0ec;
+  --sheet: #f9faf6;
+  --sheet-deep: #e2e6df;
+  --ink: #14140f;
+  --ink-2: #3d3d34;
+  --ink-3: #63625a;
+
+  /* Rules */
+  --rule: #d2d6cd;
+  --rule-2: #a5aa9e;
+  --rule-ink: #14140f;
+
+  /* Signal inks */
+  --press: #c3111a;
+  --press-deep: #8e0a10;
+  --press-wash: #f6e5e3;
+  --verified: #0d6b46;
+  --verified-wash: #e2f0e8;
+  --review: #1c4e8a;
+  --review-wash: #e4ebf5;
+  --active: #8a5200;
+  --active-wash: #f5ebd9;
+  --alert: #a80f17;
+  --alert-wash: #f7e4e3;
+  --slate: #4c4c44;
+
+  /* Type */
+  --font-ui: var(--font-sans), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans), var(--font-bengali-display), var(--font-bengali), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Legacy aliases kept for any un-migrated surface */
+  --bg: var(--paper);
+  --surface: var(--sheet);
+  --surface-subtle: #e3e6df;
+  --fg: var(--ink);
+  --fg-muted: var(--ink-3);
+  --border: var(--rule);
+  --border-strong: var(--rule-2);
+  --accent: var(--press);
+  --accent-hover: var(--press-deep);
+  --accent-subtle: var(--press-wash);
   --accent-fg: #ffffff;
-  --navy: #0b192c;
-  --ring: #0f766e;
+  --navy: #14140f;
+  --ring: var(--press);
+
   color-scheme: light;
 }
 
 .dark {
-  --bg: #08101c;
-  --surface: #0f1928;
-  --surface-subtle: #162235;
-  --fg: #f1f5f9;
-  --fg-muted: #94a3b8;
-  --border: #1e293b;
-  --border-strong: #334155;
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-subtle: rgba(20, 184, 166, 0.14);
-  --accent-fg: #042f2e;
-  --navy: #0f1928;
-  --ring: #2dd4bf;
+  --paper: #121210;
+  --sheet: #1b1b18;
+  --sheet-deep: #232320;
+  --ink: #f3f1e6;
+  --ink-2: #d2cfc1;
+  --ink-3: #a3a091;
+
+  --rule: #35352d;
+  --rule-2: #57574a;
+  --rule-ink: #f3f1e6;
+
+  --press: #ff5f57;
+  --press-deep: #ff8b84;
+  --press-wash: #2c1614;
+  --verified: #62d3a0;
+  --verified-wash: #12291f;
+  --review: #8db9f4;
+  --review-wash: #14202f;
+  --active: #e6aa52;
+  --active-wash: #2a2113;
+  --alert: #ff6b6b;
+  --alert-wash: #2e1515;
+  --slate: #b7b4a6;
+
+  --surface-subtle: #232320;
+  --accent-fg: #1a0a09;
+  --navy: #1b1b18;
+
   color-scheme: dark;
 }
 
-body {
-  background-color: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans), var(--font-bengali), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  text-rendering: optimizeLegibility;
+/* Default border colour for everything that does not set one. Kept in the base
+   layer so Tailwind border utilities always win. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--rule);
+  }
 }
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+/* ---------- Editorial type ---------- */
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+html[lang="bn"] .display {
+  letter-spacing: 0;
+  line-height: 1.24;
+  font-weight: 700;
+}
+
+.title-sm {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+html[lang="bn"] .title-sm {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.dateline {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Rules and paper ---------- */
+
+.rule-t {
+  border-top: 1px solid var(--rule);
+}
+.rule-b {
+  border-bottom: 1px solid var(--rule);
+}
+.rule-strong {
+  border-top: 2px solid var(--rule-ink);
+}
+
+.paper {
+  background-color: var(--sheet);
+}
+
+/* Registration corner marks used on evidence plates */
+.plate {
+  position: relative;
+  background-color: var(--sheet-deep);
+  border: 1px solid var(--rule-2);
+}
+.plate::before,
+.plate::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-color: var(--press);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 2;
+}
+.plate::before {
+  top: 5px;
+  left: 5px;
+  border-width: 1px 0 0 1px;
+}
+.plate::after {
+  right: 5px;
+  bottom: 5px;
+  border-width: 0 1px 1px 0;
+}
+
+/* ---------- Stamp ---------- */
+
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid currentColor;
+  box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4px currentColor;
+  padding: 0.28rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-2.4deg);
+  opacity: 0.92;
+}
+
+/* ---------- Browser surfaces ---------- */
 
 ::selection {
-  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--fg);
+  background-color: var(--press);
+  color: #fff;
 }
 
-.font-mono-data {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--press);
+  outline-offset: 2px;
+  border-radius: 1px;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Crisp custom scrollbars themed to the active palette */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--rule-2) transparent;
 }
 
-/* Leaflet map container and dark-mode tile balance */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule-2);
+  border: 3px solid var(--paper);
+  border-radius: 0;
+}
+
+.prose-measure {
+  max-width: 66ch;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.6rem 1rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ---------- Leaflet: paper map ---------- */
+
 .leaflet-container {
   z-index: 1;
-  font-family: inherit;
-  background-color: var(--surface-subtle);
+  font-family: var(--font-ui);
+  background-color: var(--sheet-deep);
+  border-radius: 0;
+}
+
+.leaflet-tile-pane {
+  filter: saturate(0.5) contrast(1.04) brightness(1.01);
 }
 
 .dark .leaflet-tile-pane {
-  filter: brightness(0.86) contrast(1.06) saturate(0.88);
+  filter: invert(0.9) hue-rotate(180deg) saturate(0.35) brightness(0.86) contrast(1.05);
 }
 
-.dark .leaflet-popup-content-wrapper,
-.dark .leaflet-popup-tip {
-  background-color: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--border);
+.dark .leaflet-container {
+  background-color: #15150f;
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--sheet) 88%, transparent) !important;
+  color: var(--ink-3) !important;
+  font-size: 12px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--ink-2) !important;
+}
+
+.leaflet-bar,
+.leaflet-bar a {
+  border-radius: 0 !important;
+  border-color: var(--rule-2) !important;
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--rule-ink);
+  border-radius: 0;
+  box-shadow: 0 10px 30px -18px rgba(20, 20, 15, 0.6);
+}
+
+/* Record pin */
+.ml-pin {
+  background: transparent;
+  border: 0;
+}
+
+.ml-pin__body {
+  display: flex;
+  align-items: stretch;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.ml-pin__index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 3px 3px;
+}
+
+.ml-pin__bar {
+  width: 4px;
+}
+
+.ml-pin--selected .ml-pin__body {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--press);
+  box-shadow: 0 0 0 2px var(--press);
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes ml-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ml-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.rise {
+  animation: ml-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wipe {
+  animation: ml-wipe 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Print ---------- */
+
+@media print {
+  header,
+  footer,
+  nav,
+  button {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
 }

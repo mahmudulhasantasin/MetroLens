@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -30,8 +30,6 @@ import {
   AuthGate,
   Button,
   buttonClasses,
-  Card,
-  CardContent,
   FormField,
   Input,
   PageHeader,
@@ -52,7 +50,12 @@ import { cn, formatDateTime, formatTrackingId } from "@/lib/utils";
 
 const LocationPickerMap = dynamic(
   () => import("@/components/LeafletMap").then((m) => m.LocationPickerMap),
-  { ssr: false, loading: () => <div className="h-72 animate-pulse rounded-xl bg-[var(--surface-subtle)]" /> }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-72 animate-pulse border border-[var(--rule)] bg-[var(--sheet-deep)]" />
+    ),
+  }
 );
 
 const MAX_CLIENT_DIM = 1920;
@@ -96,6 +99,28 @@ async function resizeImageIfNeeded(file: File): Promise<File> {
   }
 }
 
+function SectionHead({
+  index,
+  title,
+  note,
+}: {
+  index: string;
+  title: string;
+  note?: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-[var(--rule)] pb-2">
+      <div className="flex items-baseline gap-2.5">
+        <span className="font-mono text-[12px] font-semibold text-[var(--press)] tabular-nums">
+          {index}
+        </span>
+        <h2 className="title-sm text-[15px] text-[var(--ink)]">{title}</h2>
+      </div>
+      {note && <span className="dateline text-[var(--ink-3)]">{note}</span>}
+    </div>
+  );
+}
+
 function NewReportContent() {
   const { token } = useAuth();
   const { t } = useLocale();
@@ -124,7 +149,20 @@ function NewReportContent() {
   const [error, setError] = useState<string | null>(null);
   const [submittedReport, setSubmittedReport] = useState<ReportDetail | null>(null);
 
-  React.useEffect(() => {
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    previewUrlRef.current = previewUrl;
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      const url = previewUrlRef.current;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     apiClient
       .getConfig()
@@ -139,7 +177,7 @@ function NewReportContent() {
     };
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!token || latitude === null || longitude === null) return;
     let active = true;
     const timer = window.setTimeout(() => {
@@ -333,38 +371,41 @@ function NewReportContent() {
   if (step === "confirmed" && submittedReport) {
     const shortId = formatTrackingId(submittedReport.id);
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <Card>
-          <CardContent className="space-y-6 p-6 sm:p-8">
+      <div className="mx-auto max-w-2xl">
+        <div className="border border-[var(--rule-ink)] bg-[var(--sheet)]">
+          <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-2">
+            <span className="dateline text-[var(--ink-3)]">Submission receipt</span>
+            <span className="stamp text-[var(--verified)]">Received</span>
+          </div>
+
+          <div className="px-5 py-7 sm:px-7">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              </div>
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--verified)]" aria-hidden="true" />
               <div>
-                <h1 className="text-xl font-bold text-[var(--fg)]">{t.reportNew.submittedHeading}</h1>
-                <p className="mt-1 text-sm text-[var(--fg-muted)]">
+                <h1 className="display text-[26px] text-[var(--ink)]">{t.reportNew.submittedHeading}</h1>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
                   {t.reportNew.submittedSubheading}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 space-y-2">
+            <div className="mt-6 border-y border-[var(--rule)] py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                  {t.reportNew.trackingIdLabel}
-                </span>
+                <span className="dateline text-[var(--ink-3)]">{t.reportNew.trackingIdLabel}</span>
                 <Button variant="outline" size="sm" onClick={() => void copyTrackingId(shortId)}>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.reportNew.copyButton} {shortId}
                 </Button>
               </div>
-              <p className="font-mono-data text-lg font-bold text-[var(--fg)]">{shortId}</p>
-              <p className="font-mono-data break-all text-xs text-[var(--fg-muted)]">
+              <p className="mt-2 font-mono text-[26px] font-semibold tracking-[0.04em] text-[var(--ink)] tabular-nums">
+                {shortId}
+              </p>
+              <p className="mt-1 font-mono text-[12px] break-all text-[var(--ink-3)]">
                 {t.reportNew.referenceUuid} {submittedReport.id}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-1.5">
               <IssueTypeBadge issueType={submittedReport.issue_type} />
               <StatusBadge status={submittedReport.status} />
               <SeverityBadge severity={submittedReport.severity} source={submittedReport.severity_source} />
@@ -376,20 +417,22 @@ function NewReportContent() {
               )}
             </div>
 
-            <div className="grid gap-3 text-xs sm:grid-cols-2">
+            <dl className="mt-4 grid gap-3 text-[12px] sm:grid-cols-2">
               <div>
-                <span className="text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</span>
-                <p className="font-mono-data font-medium text-[var(--fg)]">
+                <dt className="text-[var(--ink-3)]">{t.reportNew.coordinatesLabel}</dt>
+                <dd className="mt-0.5 font-mono font-medium text-[var(--ink)] tabular-nums">
                   {submittedReport.latitude.toFixed(5)}, {submittedReport.longitude.toFixed(5)}
-                </p>
+                </dd>
               </div>
               <div>
-                <span className="text-[var(--fg-muted)]">{t.reportNew.submittedAtLabel}</span>
-                <p className="font-medium text-[var(--fg)]">{formatDateTime(submittedReport.created_at)}</p>
+                <dt className="text-[var(--ink-3)]">{t.reportNew.submittedAtLabel}</dt>
+                <dd className="mt-0.5 font-medium text-[var(--ink)]">
+                  {formatDateTime(submittedReport.created_at)}
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            <div className="flex flex-wrap gap-3 border-t border-[var(--border)] pt-5">
+            <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--rule)] pt-5">
               <Link href={`/reports/${submittedReport.id}`} className={buttonClasses("primary", "md")}>
                 {t.reportNew.viewReportTimeline}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -401,60 +444,75 @@ function NewReportContent() {
                 {t.reportNew.backToDashboard}
               </Link>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
 
+  const steps = [
+    { key: "edit" as const, label: t.reportNew.step1Label },
+    { key: "preview" as const, label: t.reportNew.step2Label },
+    { key: "confirmed" as const, label: t.reportNew.step3Label },
+  ];
+  const currentIndex = step === "edit" ? 0 : step === "preview" ? 1 : 2;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title={t.reportNew.title}
-        description={t.reportNew.subtitle}
-      />
+      <PageHeader title={t.reportNew.title} description={t.reportNew.subtitle} />
 
-      <ol className="grid grid-cols-3 gap-2 text-xs font-semibold" aria-label={t.reportNew.stepsAriaLabel}>
-        <li
-          className={cn(
-            "rounded-lg border px-3 py-2 text-center",
-            step === "edit"
-              ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
-          )}
-        >
-          {t.reportNew.step1Label}
-        </li>
-        <li
-          className={cn(
-            "rounded-lg border px-3 py-2 text-center",
-            step === "preview"
-              ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
-          )}
-        >
-          {t.reportNew.step2Label}
-        </li>
-        <li className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-center text-[var(--fg-muted)]">
-          {t.reportNew.step3Label}
-        </li>
+      <ol
+        className="grid grid-cols-3 border border-[var(--rule-2)] bg-[var(--sheet)]"
+        aria-label={t.reportNew.stepsAriaLabel}
+      >
+        {steps.map((s, i) => (
+          <li
+            key={s.key}
+            aria-current={i === currentIndex ? "step" : undefined}
+            className={cn(
+              "flex items-center gap-2 px-3 py-2.5",
+              i > 0 && "border-l border-[var(--rule-2)]",
+              i === currentIndex
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : i < currentIndex
+                  ? "text-[var(--ink)]"
+                  : "text-[var(--ink-3)]"
+            )}
+          >
+            <span
+              className={cn(
+                "font-mono text-[9px] tabular-nums",
+                i === currentIndex ? "text-[var(--press)]" : "opacity-50"
+              )}
+            >
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <span className="truncate text-[12px] font-semibold">{s.label}</span>
+          </li>
+        ))}
       </ol>
 
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+          className="flex items-start gap-2 border-l-2 border-[var(--alert)] bg-[var(--alert-wash)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--alert)]"
         >
-          {error}
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
       {step === "preview" ? (
-        <Card>
-          <CardContent className="space-y-6 p-6">
+        <div className="border border-[var(--rule-ink)] bg-[var(--sheet)]">
+          <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-2">
+            <span className="dateline text-[var(--ink-3)]">Draft record</span>
+            <span className="dateline text-[var(--press)]">Not yet filed</span>
+          </div>
+
+          <div className="space-y-5 px-5 py-5">
             <div>
-              <h2 className="text-lg font-bold text-[var(--fg)]">{t.reportNew.previewHeading}</h2>
-              <p className="text-sm text-[var(--fg-muted)]">
+              <h2 className="title-sm text-[18px] text-[var(--ink)]">{t.reportNew.previewHeading}</h2>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
                 {t.reportNew.previewSubheading}
               </p>
             </div>
@@ -469,7 +527,7 @@ function NewReportContent() {
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <IssueTypeBadge issueType={issueType} />
               <SeverityBadge
                 severity={severity}
@@ -484,7 +542,7 @@ function NewReportContent() {
                 }}
               />
               {detection ? (
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg)]">
+                <span className="inline-flex items-center border border-[var(--rule-2)] px-1.5 py-[3px] text-[12px] font-medium text-[var(--ink-2)]">
                   {detection.detections.length > 0
                     ? `${t.reportNew.detectionsLabel}: ${detection.detections.length} (${
                         userConfirmedAi ? t.reportNew.aiDetectedConfirmed : t.reportNew.aiDetectedRejected
@@ -492,30 +550,34 @@ function NewReportContent() {
                     : t.reportNew.aiScreenedNone}
                 </span>
               ) : (
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg-muted)]">
+                <span className="inline-flex items-center border border-[var(--rule-2)] px-1.5 py-[3px] text-[12px] font-medium text-[var(--ink-3)]">
                   {t.reportNew.manualReportBadge}
                 </span>
               )}
             </div>
 
-            <dl className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</dt>
-                <dd className="mt-1 font-mono-data text-[var(--fg)]">
+            <dl className="divide-y divide-[var(--rule)] border-y border-[var(--rule)] text-[12px]">
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.reportNew.coordinatesLabel}</dt>
+                <dd className="text-right font-mono text-[12px] text-[var(--ink)] tabular-nums">
                   {latitude?.toFixed(6)}, {longitude?.toFixed(6)} ({locationSource.toUpperCase()})
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.areaLandmarkLabel}</dt>
-                <dd className="mt-1 text-[var(--fg)]">{areaName.trim() || t.reportNew.notSpecified}</dd>
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.reportNew.areaLandmarkLabel}</dt>
+                <dd className="max-w-[60%] text-right font-medium text-[var(--ink)]">
+                  {areaName.trim() || t.reportNew.notSpecified}
+                </dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-semibold uppercase text-[var(--fg-muted)]">{t.reportNew.descriptionHeading}</dt>
-                <dd className="mt-1 whitespace-pre-wrap text-[var(--fg)]">{description.trim()}</dd>
+              <div className="py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.reportNew.descriptionHeading}</dt>
+                <dd className="mt-1 whitespace-pre-wrap leading-relaxed text-[var(--ink)]">
+                  {description.trim()}
+                </dd>
               </div>
             </dl>
 
-            <div className="flex flex-wrap justify-between gap-3 border-t border-[var(--border)] pt-4">
+            <div className="flex flex-wrap justify-between gap-3 border-t border-[var(--rule)] pt-4">
               <Button variant="outline" onClick={() => setStep("edit")} disabled={submitting}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {t.reportNew.backToEdit}
@@ -524,277 +586,325 @@ function NewReportContent() {
                 {submitting ? t.reportNew.uploadingSubmitting : t.reportNew.submitReport}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ) : (
-        <form onSubmit={goToPreview}>
-          <Card>
-            <CardContent className="space-y-6 p-6">
-              <div className="space-y-2.5">
-                <p className="text-sm font-semibold text-[var(--fg)]">{t.reportNew.issueCategory}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {ISSUE_CATEGORIES.map((cat) => {
-                    const selected = issueType === cat.value;
-                    return (
-                      <button
-                        key={cat.value}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setIssueType(cat.value);
-                        }}
-                        className={cn(
-                          "flex flex-col items-start rounded-xl border p-3 text-left transition-colors",
-                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                          selected
-                            ? "border-[var(--accent)] bg-[var(--accent-subtle)]"
-                            : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)]"
-                        )}
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-[var(--fg)]">{t.categories[cat.value]}</span>
-                          {cat.aiSupported && (
-                            <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--accent-fg)]">
-                              {t.reportNew.aiOptionBadge}
-                            </span>
-                          )}
-                        </div>
-                        <span className="mt-1 text-xs text-[var(--fg-muted)]">{t.categoryDescriptions[cat.value]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {!selectedCategory.aiSupported && (
-                  <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--fg-muted)]">
-                    {t.reportNew.manualModePrefix} <strong className="text-[var(--fg)]">{t.categories[selectedCategory.value]}</strong> {t.reportNew.manualModeSuffix}
-                  </p>
-                )}
-              </div>
+        <form
+          onSubmit={goToPreview}
+          className="border border-[var(--rule-ink)] bg-[var(--sheet)]"
+        >
+          <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-2">
+            <span className="dateline text-[var(--ink-3)]">New record · citizen evidence</span>
+            <span className="dateline text-[var(--press)]">Draft</span>
+          </div>
 
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="hazard-photo" className="block text-sm font-semibold text-[var(--fg)]">
-                    {t.reportNew.photoLabel}
-                  </label>
-                  <label
-                    htmlFor="hazard-camera"
-                    className={cn(buttonClasses("outline", "sm"), "cursor-pointer")}
-                  >
-                    <Camera className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                    {t.reportNew.takePhoto}
-                    <input
-                      id="hazard-camera"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      capture="environment"
-                      className="sr-only"
-                      onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                </div>
-                <label
-                  htmlFor="hazard-photo"
-                  className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] p-6 text-center text-sm font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
-                >
-                  <Upload className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-                  <span>{file ? file.name : t.reportNew.choosePhoto}</span>
-                  <span className="text-xs font-normal text-[var(--fg-muted)]">
-                    {t.reportNew.exifNotice}
-                  </span>
+          <div className="space-y-7 px-5 py-5 sm:px-6">
+            <section className="space-y-3">
+              <SectionHead index="01" title={t.reportNew.issueCategory} />
+              <div className="grid gap-px border border-[var(--rule)] bg-[var(--rule)] sm:grid-cols-2">
+                {ISSUE_CATEGORIES.map((cat) => {
+                  const selected = issueType === cat.value;
+                  return (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setIssueType(cat.value)}
+                      className={cn(
+                        "flex flex-col items-start gap-1 p-3 text-left transition-colors",
+                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                        "last:sm:col-span-2",
+                        selected
+                          ? "bg-[var(--press-wash)]"
+                          : "bg-[var(--sheet)] hover:bg-[var(--paper)]"
+                      )}
+                    >
+                      <span className="flex w-full items-center gap-2">
+                        <span
+                          className={cn(
+                            "flex h-3 w-3 shrink-0 items-center justify-center border",
+                            selected
+                              ? "border-[var(--press)] bg-[var(--press)] text-white"
+                              : "border-[var(--rule-2)]"
+                          )}
+                          aria-hidden="true"
+                        >
+                          {selected && <Check className="h-2.5 w-2.5" />}
+                        </span>
+                        <span className="text-[12.5px] font-semibold text-[var(--ink)]">
+                          {t.categories[cat.value]}
+                        </span>
+                        {cat.aiSupported && (
+                          <span className="ml-auto border border-[var(--press)] px-1 py-px text-[8.5px] font-bold tracking-[0.06em] text-[var(--press)] uppercase">
+                            {t.reportNew.aiOptionBadge}
+                          </span>
+                        )}
+                      </span>
+                      <span className="pl-5 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                        {t.categoryDescriptions[cat.value]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!selectedCategory.aiSupported && (
+                <p className="border-l-2 border-[var(--rule-2)] pl-2.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                  {t.reportNew.manualModePrefix}{" "}
+                  <strong className="text-[var(--ink)]">{t.categories[selectedCategory.value]}</strong>{" "}
+                  {t.reportNew.manualModeSuffix}
+                </p>
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <SectionHead
+                index="02"
+                title={t.reportNew.photoLabel}
+                note={file ? "1 photo attached" : undefined}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="max-w-[42ch] text-[12px] leading-relaxed text-[var(--ink-3)]">
+                  {t.reportNew.exifNotice}
+                </p>
+                <label htmlFor="hazard-camera" className={cn(buttonClasses("outline", "sm"), "cursor-pointer")}>
+                  <Camera className="h-3.5 w-3.5 text-[var(--press)]" aria-hidden="true" />
+                  {t.reportNew.takePhoto}
                   <input
-                    id="hazard-photo"
+                    id="hazard-camera"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
                     className="sr-only"
                     onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
                   />
                 </label>
+              </div>
 
-                {previewUrl && (
-                  <BboxOverlay
-                    imageUrl={previewUrl}
-                    alt="Uploaded hazard preview"
-                    detections={detection?.detections ?? []}
-                    imageWidth={detection?.image_width}
-                    imageHeight={detection?.image_height}
-                  />
-                )}
+              <label
+                htmlFor="hazard-photo"
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 border border-dashed border-[var(--rule-2)] bg-[var(--paper)] px-4 py-6 text-center transition-colors hover:border-[var(--ink)]"
+              >
+                <Upload className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
+                <span className="text-[12px] font-semibold text-[var(--ink)]">
+                  {file ? file.name : t.reportNew.choosePhoto}
+                </span>
+                <span className="text-[12px] text-[var(--ink-3)]">JPEG · PNG · WebP · ≤ 5 MB</span>
+                <input
+                  id="hazard-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
+                />
+              </label>
 
-                {file && aiScreeningEnabled && (
-                  <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--fg)]">
-                          {t.reportNew.aiScreeningTitle}
-                        </p>
-                        <p className="text-xs text-[var(--fg-muted)]">
-                          {t.reportNew.aiScreeningHint}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-                          {t.landing.googleDisclosure}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        loading={detecting}
-                        onClick={() => void runDetection()}
-                      >
-                        <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                        {detecting
-                          ? t.reportNew.runningAiButton
-                          : detection
-                            ? t.reportNew.rerunAiButton
-                            : t.reportNew.runAiButton}
-                      </Button>
+              {previewUrl && (
+                <BboxOverlay
+                  imageUrl={previewUrl}
+                  alt="Uploaded hazard preview"
+                  detections={detection?.detections ?? []}
+                  imageWidth={detection?.image_width}
+                  imageHeight={detection?.image_height}
+                />
+              )}
+
+              {file && aiScreeningEnabled && (
+                <div className="border border-[var(--rule)] bg-[var(--paper)] p-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[12px] font-semibold text-[var(--ink)]">
+                        {t.reportNew.aiScreeningTitle}
+                      </p>
+                      <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                        {t.reportNew.aiScreeningHint}
+                      </p>
+                      <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                        {t.landing.googleDisclosure}
+                      </p>
                     </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={detecting}
+                      onClick={() => void runDetection()}
+                    >
+                      <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                      {detecting
+                        ? t.reportNew.runningAiButton
+                        : detection
+                          ? t.reportNew.rerunAiButton
+                          : t.reportNew.runAiButton}
+                    </Button>
+                  </div>
 
-                    {detection && (
-                      <div className="space-y-3 border-t border-[var(--border)] pt-3 text-sm">
-                        <div className="flex flex-wrap gap-4 font-mono-data text-xs text-[var(--fg-muted)]">
-                          <span>{t.reportNew.detectionsLabel}: <strong className="text-[var(--fg)]">{detection.detections.length}</strong></span>
-                          <span>{t.reportNew.latencyLabel}: <strong className="text-[var(--fg)]">{detection.inference_time_ms} ms</strong></span>
-                          <span>{t.reportNew.modelLabel}: <strong className="text-[var(--fg)]">{detection.model}</strong></span>
+                  {detection && (
+                    <div className="mt-3 space-y-3 border-t border-[var(--rule)] pt-3">
+                      <div className="flex flex-wrap gap-4 font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+                        <span>
+                          {t.reportNew.detectionsLabel}:{" "}
+                          <strong className="text-[var(--ink)]">{detection.detections.length}</strong>
+                        </span>
+                        <span>
+                          {t.reportNew.latencyLabel}:{" "}
+                          <strong className="text-[var(--ink)]">{detection.inference_time_ms} ms</strong>
+                        </span>
+                        <span>
+                          {t.reportNew.modelLabel}:{" "}
+                          <strong className="text-[var(--ink)]">{detection.model}</strong>
+                        </span>
+                      </div>
+
+                      {detection.advisory_summary && (
+                        <p className="border-l-2 border-[var(--rule-2)] pl-2.5 text-[12px] leading-relaxed text-[var(--ink-2)]">
+                          {detection.advisory_summary}
+                        </p>
+                      )}
+
+                      {detection.suggested_issue_type && detection.suggested_issue_type !== issueType && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--review)]/40 bg-[var(--review-wash)] px-3 py-2 text-[12px] text-[var(--review)]">
+                          <span>
+                            {t.reportNew.switchCategoryPrefix}{" "}
+                            <strong>{t.categories[detection.suggested_issue_type]}</strong>
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setIssueType(detection.suggested_issue_type!)}
+                          >
+                            {t.categories[detection.suggested_issue_type]}
+                          </Button>
                         </div>
+                      )}
 
-                        {detection.advisory_summary && (
-                          <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--fg)]">
-                            {detection.advisory_summary}
-                          </p>
-                        )}
-
-                        {detection.suggested_issue_type && detection.suggested_issue_type !== issueType && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100">
+                      {detection.detections.length > 0 ? (
+                        <>
+                          <div className="flex flex-wrap gap-1.5">
+                            {detection.detections.map((d, i) => (
+                              <span
+                                key={`${i}-${d.bbox.x1}`}
+                                className="border border-[var(--rule-2)] bg-[var(--sheet)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--ink)]"
+                              >
+                                #{i + 1} {d.class_name} · {Math.round(d.confidence * 100)}%
+                              </span>
+                            ))}
+                          </div>
+                          <p className="flex items-start gap-2 border-l-2 border-[var(--active)] bg-[var(--active-wash)] p-2.5 text-[12px] leading-relaxed text-[var(--active)]">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>
-                              {t.reportNew.switchCategoryPrefix}{" "}
-                              <strong>{t.categories[detection.suggested_issue_type]}</strong>
+                              {detection.severity_note} {t.reportNew.suggestedHeuristic}{" "}
+                              <strong>
+                                {detection.heuristic_severity
+                                  ? t.severities[detection.heuristic_severity]
+                                  : ""}
+                              </strong>
+                              .
+                            </span>
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[12px] font-semibold text-[var(--ink)]">
+                              {t.reportNew.confirmAiResult}
                             </span>
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
-                              onClick={() => setIssueType(detection.suggested_issue_type!)}
+                              variant={userConfirmedAi === true ? "primary" : "outline"}
+                              onClick={() => setUserConfirmedAi(true)}
                             >
-                              {t.categories[detection.suggested_issue_type]}
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              {t.reportNew.confirmPothole}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={userConfirmedAi === false ? "danger" : "outline"}
+                              onClick={() => setUserConfirmedAi(false)}
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                              {t.reportNew.rejectFalsePositive}
                             </Button>
                           </div>
-                        )}
-
-                        {detection.detections.length > 0 ? (
-                          <>
-                            <div className="flex flex-wrap gap-2">
-                              {detection.detections.map((d, i) => (
-                                <span
-                                  key={`${i}-${d.bbox.x1}`}
-                                  className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono-data text-xs text-[var(--fg)]"
-                                >
-                                  #{i + 1} {d.class_name} &middot; {Math.round(d.confidence * 100)}%
-                                </span>
-                              ))}
-                            </div>
-                            <p className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50 p-2.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
-                              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                              <span>
-                                {detection.severity_note} {t.reportNew.suggestedHeuristic}{" "}
-                                <strong>{detection.heuristic_severity ? t.severities[detection.heuristic_severity] : ""}</strong>.
-                              </span>
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-semibold text-[var(--fg)]">{t.reportNew.confirmAiResult}</span>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={userConfirmedAi === true ? "primary" : "outline"}
-                                onClick={() => setUserConfirmedAi(true)}
-                              >
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t.reportNew.confirmPothole}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={userConfirmedAi === false ? "danger" : "outline"}
-                                onClick={() => setUserConfirmedAi(false)}
-                              >
-                                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t.reportNew.rejectFalsePositive}
-                              </Button>
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-xs text-[var(--fg-muted)]">
-                            {t.reportNew.noPotholeDetected}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--fg)]">{t.reportNew.pinLocationTitle}</span>
-                  <Button type="button" variant="outline" size="sm" onClick={useGps}>
-                    <Crosshair className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                    {t.reportNew.useCurrentGps}
-                  </Button>
+                        </>
+                      ) : (
+                        <p className="text-[12px] text-[var(--ink-3)]">{t.reportNew.noPotholeDetected}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <LocationPickerMap
-                  latitude={latitude}
-                  longitude={longitude}
-                  onSelect={(lat, lng) => {
-                    setLatitude(lat);
-                    setLongitude(lng);
-                    setLocationSource("manual");
-                  }}
-                />
-                <p className="font-mono-data text-xs text-[var(--fg-muted)]">
-                  {latitude !== null && longitude !== null
-                    ? `${t.reportNew.selectedLocationPrefix} ${latitude}, ${longitude} (${locationSource.toUpperCase()})`
-                    : t.reportNew.locationHint}
-                </p>
+              )}
+            </section>
 
-                {(duplicates.length > 0 || pendingNearbyCount > 0) && (
-                  <div
-                    role="status"
-                    className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
-                  >
-                    <p className="flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-                      {t.reportNew.duplicateTitle} ({duplicates.length + pendingNearbyCount})
-                    </p>
-                    <p className="opacity-90">{t.reportNew.duplicateNote}</p>
-                    {pendingNearbyCount > 0 && (
-                      <p className="font-medium opacity-90">
-                        {pendingNearbyCount} {t.reportNew.pendingNearbyNote}
-                      </p>
-                    )}
-                    {duplicates.length > 0 && (
-                      <ul className="space-y-1.5 border-t border-amber-200 pt-2 dark:border-amber-800">
-                        {duplicates.map((m) => (
-                          <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="truncate">
-                              <strong className="font-mono-data">{formatTrackingId(m.id)}</strong> &middot;{" "}
-                              {t.statuses[m.status]} &middot; {m.description_excerpt}
-                            </span>
-                            <span className="shrink-0 font-mono-data font-semibold">
-                              ~{m.distance_meters}m
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
+            <section className="space-y-3">
+              <SectionHead
+                index="03"
+                title={t.reportNew.pinLocationTitle}
+                note={
+                  latitude !== null && longitude !== null
+                    ? `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
+                    : undefined
+                }
+              />
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={useGps}>
+                  <Crosshair className="h-3.5 w-3.5 text-[var(--press)]" aria-hidden="true" />
+                  {t.reportNew.useCurrentGps}
+                </Button>
               </div>
+              <LocationPickerMap
+                latitude={latitude}
+                longitude={longitude}
+                onSelect={(lat, lng) => {
+                  setLatitude(lat);
+                  setLongitude(lng);
+                  setLocationSource("manual");
+                }}
+              />
+              <p className="font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+                {latitude !== null && longitude !== null
+                  ? `${t.reportNew.selectedLocationPrefix} ${latitude}, ${longitude} (${locationSource.toUpperCase()})`
+                  : t.reportNew.locationHint}
+              </p>
+
+              {(duplicates.length > 0 || pendingNearbyCount > 0) && (
+                <div
+                  role="status"
+                  className="space-y-2 border-l-2 border-[var(--active)] bg-[var(--active-wash)] p-3 text-[12px] leading-relaxed text-[var(--active)]"
+                >
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {t.reportNew.duplicateTitle} ({duplicates.length + pendingNearbyCount})
+                  </p>
+                  <p className="opacity-90">{t.reportNew.duplicateNote}</p>
+                  {pendingNearbyCount > 0 && (
+                    <p className="font-medium opacity-90">
+                      {pendingNearbyCount} {t.reportNew.pendingNearbyNote}
+                    </p>
+                  )}
+                  {duplicates.length > 0 && (
+                    <ul className="space-y-1.5 border-t border-[var(--active)]/30 pt-2">
+                      {duplicates.map((m) => (
+                        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="truncate">
+                            <strong className="font-mono">{formatTrackingId(m.id)}</strong> ·{" "}
+                            {t.statuses[m.status]} · {m.description_excerpt}
+                          </span>
+                          <span className="shrink-0 font-mono font-semibold tabular-nums">
+                            ~{m.distance_meters}m
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4">
+              <SectionHead index="04" title={t.reportNew.descriptionLabel} note="Required" />
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  id="report-area"
-                  label={t.reportNew.areaLabel}
-                  hint={t.reportNew.areaHint}
-                >
+                <FormField id="report-area" label={t.reportNew.areaLabel} hint={t.reportNew.areaHint}>
                   <Input
                     id="report-area"
                     type="text"
@@ -842,13 +952,19 @@ function NewReportContent() {
                   placeholder={t.reportNew.descriptionPlaceholder}
                 />
               </FormField>
+            </section>
 
-              <Button type="submit" size="lg" className="w-full">
+            <div className="flex flex-col gap-2 border-t border-[var(--rule)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-[38ch] text-[12px] leading-relaxed text-[var(--ink-3)]">
+                Submitting does not publish the hazard. A moderator verifies it before it appears on the
+                public map.
+              </p>
+              <Button type="submit" size="lg" className="w-full sm:w-auto">
                 {t.reportNew.reviewPreview}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </form>
       )}
     </div>
@@ -858,10 +974,7 @@ function NewReportContent() {
 export default function NewReportPage() {
   const { t } = useLocale();
   return (
-    <AuthGate
-      nextPath="/report/new"
-      description={t.reportNew.authGateDesc}
-    >
+    <AuthGate nextPath="/report/new" description={t.reportNew.authGateDesc}>
       <NewReportContent />
     </AuthGate>
   );

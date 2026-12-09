@@ -1,20 +1,23 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 
 export default function NotFound() {
   return (
-    <Card className="mx-auto my-14 max-w-md">
-      <CardContent className="flex flex-col items-center py-10 text-center">
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-subtle)] text-[var(--accent)]">
-          <MapPin className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <h1 className="mt-4 text-xl font-bold text-[var(--fg)]">Page not found</h1>
-        <p className="mt-2 text-sm text-[var(--fg-muted)]">
+    <div className="mx-auto my-12 w-full max-w-[480px] border border-[var(--rule-ink)] bg-[var(--sheet)]">
+      <div className="flex items-center justify-between border-b-2 border-[var(--ink)] px-5 py-2">
+        <span className="dateline text-[var(--ink-3)]">Record lookup</span>
+        <span className="dateline text-[var(--press)]">404</span>
+      </div>
+      <div className="px-6 py-8">
+        <span className="flex h-9 w-9 items-center justify-center border border-[var(--rule-2)] text-[var(--press)]">
+          <MapPin className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <h1 className="display mt-4 text-[26px] text-[var(--ink)]">Page not found</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-3)]">
           The route you requested does not exist or may have moved.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/" className={buttonClasses("primary", "md")}>
             Return Home
           </Link>
@@ -22,7 +25,7 @@ export default function NotFound() {
             Open Public Map
           </Link>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

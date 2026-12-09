@@ -20,6 +20,7 @@ interface SampleCase {
   jurisdiction: JurisdictionCode;
   statusEn: string;
   statusBn: string;
+  stage: number;
 }
 
 const SAMPLE_CASES: SampleCase[] = [
@@ -30,18 +31,20 @@ const SAMPLE_CASES: SampleCase[] = [
     coords: "23.7937, 90.4066",
     issueType: "pothole",
     jurisdiction: "dncc",
-    statusEn: "Verified · Public Map",
+    statusEn: "Verified · Public map",
     statusBn: "যাচাইকৃত · পাবলিক ম্যাপ",
+    stage: 2,
   },
   {
     id: "gulistan",
     areaEn: "Gulistan Zero Point, Dhaka",
-    areaBn: "গুলিস্তান জিরো পয়েন্ট, ঢাকা",
+    areaBn: "গুলিস্তান জিরো পয়েন্ট, ঢাকা",
     coords: "23.7245, 90.4110",
     issueType: "waterlogging",
     jurisdiction: "dscc",
-    statusEn: "Verified · Public Map",
-    statusBn: "যাচাইকৃত · পাবলিক ম্যাপ",
+    statusEn: "In progress · Public map",
+    statusBn: "চলমান · পাবলিক ম্যাপ",
+    stage: 3,
   },
   {
     id: "uttara",
@@ -50,10 +53,13 @@ const SAMPLE_CASES: SampleCase[] = [
     coords: "23.8759, 90.3795",
     issueType: "broken_streetlight",
     jurisdiction: "dncc",
-    statusEn: "Under Review",
-    statusBn: "পর্যালোচনাধীন",
+    statusEn: "Under review · Not public",
+    statusBn: "পর্যালোচনাধীন · প্রকাশ্য নয়",
+    stage: 1,
   },
 ];
+
+const STAGES = ["Reported", "Verified", "In progress", "Resolved"];
 
 export default function LandingPage() {
   const { t, locale } = useLocale();
@@ -84,259 +90,341 @@ export default function LandingPage() {
   const activeDepartment = DEPARTMENT_LABELS[activeSample.issueType];
 
   return (
-    <div className="space-y-16 py-4 sm:py-8">
-      {/* Asymmetric Editorial Hero */}
-      <section className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-        <div className="space-y-6 lg:col-span-7">
-          <h1 className="text-balance text-3xl font-bold tracking-[-0.025em] text-[var(--fg)] sm:text-5xl sm:leading-[1.12]">
+    <div className="space-y-16 pb-4">
+      {/* ── The record, first ───────────────────────────────── */}
+      <section className="grid items-start gap-10 pt-2 lg:grid-cols-12 lg:gap-12">
+        <div className="flex flex-col lg:col-span-7">
+          <h1 className="display max-w-[17ch] text-[clamp(2.35rem,5.6vw,4rem)] text-[var(--ink)]">
             {t.landing.tagline}
           </h1>
-          <p className="max-w-[65ch] text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
+          <p className="prose-measure mt-5 text-[15px] leading-relaxed text-[var(--ink-3)] sm:text-base">
             {t.landing.subtitle}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link href="/report/new" className={buttonClasses("primary", "lg")}>
+          <div className="mt-7 flex flex-wrap items-center gap-2.5">
+            <Link
+              id="hero-primary-action"
+              href="/report/new"
+              className={buttonClasses("primary", "lg")}
+            >
               {t.landing.reportCta}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link href="/map" className={buttonClasses("outline", "lg")}>
-              <MapPin className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <MapPin className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
               {t.landing.mapCta}
             </Link>
           </div>
 
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--border)] pt-5 text-xs font-medium text-[var(--fg-muted)] sm:text-sm">
+          <ul className="mt-8 grid gap-x-6 gap-y-2 border-t border-[var(--rule)] pt-4 sm:grid-cols-3">
             {t.landing.trustItems.map((item) => (
-              <li key={item} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              <li key={item} className="flex items-start gap-2 text-[12px] leading-snug text-[var(--ink-2)]">
+                <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--verified)]" aria-hidden="true" />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        {/* Interactive Dhaka Routing Preview */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <span className="text-xs font-semibold text-[var(--fg)]">{t.landing.previewLabel}</span>
-            <Badge tone={activeSample.jurisdiction === "dncc" ? "teal" : "info"}>
-              {activeSample.jurisdiction.toUpperCase()}
-            </Badge>
+        {/* Sample record sheet */}
+        <aside className="lg:col-span-5" aria-label={t.landing.previewLabel}>
+          <div className="border border-[var(--rule-ink)] bg-[var(--sheet)] shadow-[0_16px_38px_-30px_rgba(10,10,8,0.55)]">
+            <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-4 py-2.5">
+              <span className="dateline text-[var(--ink)]">{t.landing.previewLabel}</span>
+              <span className="stamp text-[var(--press)]">Sample</span>
+            </div>
+
+            <div className="flex flex-wrap gap-1 border-b border-[var(--rule)] px-4 py-2.5" role="tablist">
+              {SAMPLE_CASES.map((sample) => {
+                const selected = sample.id === activeSample.id;
+                return (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveSampleId(sample.id)}
+                    className={cn(
+                      "rounded-[1px] border px-2 py-1 text-[12px] font-semibold transition-colors",
+                      selected
+                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                        : "border-transparent text-[var(--ink-3)] hover:border-[var(--rule-2)] hover:text-[var(--ink)]"
+                    )}
+                  >
+                    {t.categories[sample.issueType]}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="px-4 pt-4">
+              <p className="font-mono text-[12px] tracking-[0.08em] text-[var(--ink-3)] tabular-nums">
+                {activeSample.coords}
+              </p>
+              <p className="title-sm mt-1 text-[19px] text-[var(--ink)]">
+                {locale === "bn" ? activeSample.areaBn : activeSample.areaEn}
+              </p>
+
+              <div className="mt-4" aria-hidden="true">
+                <div className="flex items-center gap-1">
+                  {STAGES.map((stage, i) => (
+                    <React.Fragment key={stage}>
+                      <span
+                        className={cn(
+                          "h-2.5 w-2.5 shrink-0 border",
+                          i < activeSample.stage - 1
+                            ? "border-[var(--ink)] bg-[var(--ink)]"
+                            : i === activeSample.stage - 1
+                              ? "border-[var(--press)] bg-[var(--press)]"
+                              : "border-[var(--rule-2)] bg-transparent"
+                        )}
+                      />
+                      {i < STAGES.length - 1 && (
+                        <span
+                          className={cn(
+                            "h-px flex-1",
+                            i < activeSample.stage - 1 ? "bg-[var(--ink)]" : "bg-[var(--rule)]"
+                          )}
+                        />
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+                <div className="mt-2 flex justify-between">
+                  {STAGES.map((stage, i) => (
+                    <span
+                      key={stage}
+                      className={cn(
+                        "text-[12px] font-semibold tracking-[0.04em] uppercase",
+                        i === activeSample.stage - 1
+                          ? "text-[var(--press)]"
+                          : i < activeSample.stage - 1
+                            ? "text-[var(--ink-2)]"
+                            : "text-[var(--ink-3)]"
+                      )}
+                    >
+                      {stage}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <dl className="mt-4 divide-y divide-[var(--rule)] border-t border-[var(--rule)] px-4 text-[12px]">
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.landing.previewJurisdictionLabel}</dt>
+                <dd className="text-right font-semibold text-[var(--ink)]">
+                  {locale === "bn" ? activeJurisdiction.bn : activeJurisdiction.en}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.landing.previewDepartmentLabel}</dt>
+                <dd className="text-right font-semibold text-[var(--ink)]">
+                  {locale === "bn" ? activeDepartment.bn : activeDepartment.en}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-4 py-2.5">
+                <dt className="text-[var(--ink-3)]">{t.landing.previewStatusLabel}</dt>
+                <dd className="text-right">
+                  <Badge tone={activeSample.stage >= 2 ? "teal" : "amber"}>
+                    {locale === "bn" ? activeSample.statusBn : activeSample.statusEn}
+                  </Badge>
+                </dd>
+              </div>
+            </dl>
+
+            <p className="flex items-start gap-2 border-t border-[var(--rule)] px-4 py-3 text-[12px] leading-relaxed text-[var(--ink-3)]">
+              <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-[var(--press)]" aria-hidden="true" />
+              <span>{t.landing.previewRuleNote}</span>
+            </p>
           </div>
-
-          <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label={t.landing.previewLabel}>
-            {SAMPLE_CASES.map((sample) => {
-              const selected = sample.id === activeSample.id;
-              return (
-                <button
-                  key={sample.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveSampleId(sample.id)}
-                  className={cn(
-                    "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
-                    selected
-                      ? "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]"
-                      : "border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                  )}
-                >
-                  {t.categories[sample.issueType]}
-                </button>
-              );
-            })}
-          </div>
-
-          <dl className="mt-4 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 text-sm">
-            <div className="flex items-start justify-between gap-4 py-3">
-              <dt className="text-xs font-medium text-[var(--fg-muted)]">
-                {t.landing.previewLocationLabel}
-              </dt>
-              <dd className="text-right">
-                <p className="font-medium text-[var(--fg)]">
-                  {locale === "bn" ? activeSample.areaBn : activeSample.areaEn}
-                </p>
-                <p className="font-mono-data text-xs text-[var(--fg-muted)]">{activeSample.coords}</p>
-              </dd>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-xs font-medium text-[var(--fg-muted)]">
-                {t.landing.previewJurisdictionLabel}
-              </dt>
-              <dd className="text-right font-semibold text-[var(--fg)]">
-                {locale === "bn" ? activeJurisdiction.bn : activeJurisdiction.en}
-              </dd>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-xs font-medium text-[var(--fg-muted)]">
-                {t.landing.previewDepartmentLabel}
-              </dt>
-              <dd className="text-right font-semibold text-[var(--accent)]">
-                {locale === "bn" ? activeDepartment.bn : activeDepartment.en}
-              </dd>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-xs font-medium text-[var(--fg-muted)]">
-                {t.landing.previewStatusLabel}
-              </dt>
-              <dd className="text-right font-medium text-[var(--fg)]">
-                {locale === "bn" ? activeSample.statusBn : activeSample.statusEn}
-              </dd>
-            </div>
-          </dl>
-
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-            <span>{t.landing.previewRuleNote}</span>
-          </p>
-        </div>
+        </aside>
       </section>
 
-      {/* Live Verified Metrics Band — hidden completely when backend is unreachable */}
+      {/* ── Live figures ────────────────────────────────────── */}
       {statsStatus === "loaded" && stats && (
         <section
           aria-label="Live platform report metrics"
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+          className="grid border-y-2 border-[var(--ink)] sm:grid-cols-3"
         >
-          <div className="grid divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="p-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                {t.landing.totalReports}
+          {[
+            { label: t.landing.totalReports, value: stats.total_reports, note: t.landing.statsLive, tone: "ink" },
+            {
+              label: t.landing.verifiedHazards,
+              value: stats.verified_reports,
+              note: t.landing.statsVerifiedNote,
+              tone: "press",
+            },
+            {
+              label: t.landing.resolvedReports,
+              value: stats.resolved_reports,
+              note: t.landing.statsResolvedNote,
+              tone: "verified",
+            },
+          ].map((item, i) => (
+            <div
+              key={item.label}
+              className={cn(
+                "px-0 py-6 sm:px-6",
+                i > 0 && "border-t border-[var(--rule)] sm:border-t-0 sm:border-l"
+              )}
+            >
+              <p className="dateline text-[var(--ink-3)]">{item.label}</p>
+              <p
+                className={cn(
+                  "display mt-2 text-[clamp(2.1rem,4vw,2.9rem)] tabular-nums",
+                  item.tone === "press" && "text-[var(--press)]",
+                  item.tone === "verified" && "text-[var(--verified)]",
+                  item.tone === "ink" && "text-[var(--ink)]"
+                )}
+              >
+                {item.value.toLocaleString()}
               </p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--fg)]">
-                {stats.total_reports}
+              <p className="mt-1 max-w-[34ch] text-[12px] leading-relaxed text-[var(--ink-3)]">
+                {item.note}
               </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.landing.statsLive}</p>
             </div>
-            <div className="p-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                {t.landing.verifiedHazards}
-              </p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--accent)]">
-                {stats.verified_reports}
-              </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.landing.statsVerifiedNote}</p>
-            </div>
-            <div className="p-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                {t.landing.resolvedReports}
-              </p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                {stats.resolved_reports}
-              </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.landing.statsResolvedNote}</p>
-            </div>
-          </div>
+          ))}
         </section>
       )}
 
-      {/* Editorial Workflow Section */}
-      <section className="grid gap-8 border-t border-[var(--border)] pt-12 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-5">
-          <h2 className="text-balance text-2xl font-bold tracking-[-0.02em] text-[var(--fg)] sm:text-3xl">
+      {/* ── How a report becomes a record ───────────────────── */}
+      <section className="grid gap-8 border-t-2 border-[var(--ink)] pt-8 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-4">
+          <h2 className="display max-w-[16ch] text-[clamp(1.7rem,3.2vw,2.3rem)] text-[var(--ink)]">
             {t.landing.workflowTitle}
           </h2>
-          <p className="max-w-[50ch] text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
+          <p className="mt-3 max-w-[44ch] text-[13px] leading-relaxed text-[var(--ink-3)]">
             {t.landing.workflowSubtitle}
           </p>
         </div>
 
-        <ol className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:col-span-7">
-          <li className="p-6">
-            <h3 className="text-base font-semibold text-[var(--fg)]">{t.landing.step1Title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--fg-muted)]">
-              {t.landing.step1Desc}
-            </p>
-          </li>
-          <li className="p-6">
-            <h3 className="text-base font-semibold text-[var(--fg)]">{t.landing.step2Title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--fg-muted)]">
-              {t.landing.step2Desc}
-            </p>
-          </li>
-          <li className="p-6">
-            <h3 className="text-base font-semibold text-[var(--fg)]">{t.landing.step3Title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--fg-muted)]">
-              {t.landing.step3Desc}
-            </p>
-          </li>
+        <ol className="grid border-t border-[var(--rule)] lg:col-span-8 sm:grid-cols-3 sm:border-t-0">
+          {[
+            { title: t.landing.step1Title, desc: t.landing.step1Desc },
+            { title: t.landing.step2Title, desc: t.landing.step2Desc },
+            { title: t.landing.step3Title, desc: t.landing.step3Desc },
+          ].map((step, i) => (
+            <li
+              key={step.title}
+              className={cn(
+                "border-b border-[var(--rule)] py-5 sm:border-b-0 sm:py-0",
+                i > 0 && "sm:border-l sm:pl-5",
+                i < 2 && "sm:pr-5"
+              )}
+            >
+              <span className="font-mono text-[12px] font-semibold tracking-[0.1em] text-[var(--press)]">
+                STEP {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="title-sm mt-2 text-[15px] text-[var(--ink)]">{step.title}</h3>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--ink-3)]">{step.desc}</p>
+            </li>
+          ))}
         </ol>
       </section>
 
-      {/* Supported Civic Issues & Proposed Departments Directory */}
-      <section className="space-y-5 border-t border-[var(--border)] pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2">
-            <h2 className="text-balance text-2xl font-bold tracking-[-0.02em] text-[var(--fg)] sm:text-3xl">
+      {/* ── Category directory ──────────────────────────────── */}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[var(--rule)] pt-8">
+          <div>
+            <h2 className="display max-w-[22ch] text-[clamp(1.7rem,3.2vw,2.3rem)] text-[var(--ink)]">
               {t.landing.directoryTitle}
             </h2>
-            <p className="max-w-[65ch] text-sm leading-relaxed text-[var(--fg-muted)]">
+            <p className="mt-2 max-w-[62ch] text-[13px] leading-relaxed text-[var(--ink-3)]">
               {t.landing.directorySubtitle}
             </p>
           </div>
-          <Link href="/report/new" className={buttonClasses("outline", "md")}>
+          <Link href="/report/new" className={buttonClasses("secondary", "md")}>
             {t.landing.directoryCta}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-          <div className="grid grid-cols-12 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-            <span className="col-span-6 sm:col-span-7">{t.landing.directoryCategoryCol}</span>
-            <span className="col-span-6 text-right sm:col-span-5">
-              {t.landing.directoryDepartmentCol}
-            </span>
-          </div>
-          <ul className="divide-y divide-[var(--border)]">
-            {ISSUE_CATEGORIES.map((cat) => {
-              const dept = DEPARTMENT_LABELS[cat.value];
-              return (
-                <li
-                  key={cat.value}
-                  className="grid grid-cols-12 items-center gap-3 px-5 py-3.5 text-sm"
-                >
-                  <div className="col-span-6 flex items-center gap-3 sm:col-span-7">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: cat.markerColor }}
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <p className="font-medium text-[var(--fg)]">{t.categories[cat.value]}</p>
-                      <p className="hidden text-xs text-[var(--fg-muted)] sm:block">
-                        {t.categoryDescriptions[cat.value]}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="col-span-6 text-right font-medium text-[var(--accent)] sm:col-span-5">
-                    {locale === "bn" ? dept.bn : dept.en}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="border border-[var(--rule)]">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--ink)]">
+                <th className="px-4 py-2.5 text-[12px] font-bold tracking-[0.1em] text-[var(--ink-3)] uppercase">
+                  {t.landing.directoryCategoryCol}
+                </th>
+                <th className="hidden px-4 py-2.5 text-[12px] font-bold tracking-[0.1em] text-[var(--ink-3)] uppercase sm:table-cell">
+                  Detail
+                </th>
+                <th className="px-4 py-2.5 text-right text-[12px] font-bold tracking-[0.1em] text-[var(--ink-3)] uppercase">
+                  {t.landing.directoryDepartmentCol}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--rule)]">
+              {ISSUE_CATEGORIES.map((cat) => {
+                const dept = DEPARTMENT_LABELS[cat.value];
+                return (
+                  <tr key={cat.value} className="group transition-colors hover:bg-[var(--sheet)]">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0"
+                          style={{ backgroundColor: cat.markerColor }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[13px] font-semibold text-[var(--ink)]">
+                          {t.categories[cat.value]}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="hidden px-4 py-3 text-[12px] leading-relaxed text-[var(--ink-3)] sm:table-cell">
+                      {t.categoryDescriptions[cat.value]}
+                    </td>
+                    <td className="px-4 py-3 text-right text-[12px] font-semibold text-[var(--ink-2)]">
+                      {locale === "bn" ? dept.bn : dept.en}
+                      <span className="ml-1.5 hidden font-normal text-[var(--ink-3)] sm:inline">
+                        · rule-based
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
 
-      {/* AI-assisted & Data Disclosure Note */}
+      {/* ── Disclosure footnote ─────────────────────────────── */}
       <section
         aria-label="AI-assisted screening note"
-        className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)]"
+        className="grid gap-3 border-t border-[var(--rule)] pt-5 text-[12px] leading-relaxed text-[var(--ink-3)] sm:grid-cols-[auto_1fr]"
       >
-        <div className="flex items-start gap-2.5">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
-          <div className="space-y-1">
-            <p>
-              <strong className="font-semibold text-[var(--fg)]">{t.landing.aiNoticeTitle}:</strong>{" "}
-              {t.landing.aiNoticeBody}
-            </p>
-            <p className="opacity-85">{t.landing.googleDisclosure}</p>
-          </div>
+        <Info className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
+        <div className="space-y-1">
+          <p>
+            <strong className="font-semibold text-[var(--ink)]">{t.landing.aiNoticeTitle}.</strong>{" "}
+            {t.landing.aiNoticeBody}
+          </p>
+          <p className="text-[var(--ink-3)]">{t.landing.googleDisclosure}</p>
         </div>
+      </section>
+
+      {/* ── Close ───────────────────────────────────────────── */}
+      <section className="flex flex-col gap-6 bg-[var(--ink)] px-6 py-9 text-[var(--paper)] sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:bg-[var(--sheet-deep)] dark:text-[var(--ink)]">
+        <div>
+          <p className="display max-w-[22ch] text-[clamp(1.5rem,3vw,2rem)]">
+            A broken road stays broken until someone records it.
+          </p>
+          <p className="mt-2 max-w-[52ch] text-[12px] leading-relaxed opacity-75">
+            Two minutes, one photo, one pin. Moderators verify before anything becomes public.
+          </p>
+        </div>
+        <Link
+          href="/report/new"
+          className={buttonClasses(
+            "secondary",
+            "lg",
+            "shrink-0 border-[var(--paper)] bg-transparent text-[var(--paper)] hover:bg-[var(--paper)] hover:text-[var(--ink)] dark:border-[var(--rule-2)] dark:text-[var(--ink)] dark:hover:border-[var(--ink)] dark:hover:bg-[var(--ink)] dark:hover:text-[var(--paper)]"
+          )}
+        >
+          {t.landing.reportCta}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </section>
     </div>
   );

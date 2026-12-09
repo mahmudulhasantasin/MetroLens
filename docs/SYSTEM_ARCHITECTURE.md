@@ -4,7 +4,7 @@
 
 MetroLens follows a **modular monolith** architecture split cleanly into two deployable applications backed by Supabase managed services:
 
-1. **Frontend (`frontend/`)**: Next.js App Router (TypeScript, Tailwind CSS, shadcn/ui, Leaflet/OpenStreetMap) deployed on **Vercel**. Responsible solely for presentation, Supabase client session handling, image preview/bounding-box overlay, and calling FastAPI over HTTPS.
+1. **Frontend (`frontend/`)**: Next.js App Router (TypeScript, Tailwind CSS, shadcn-style local UI primitives, Leaflet/OpenStreetMap) deployed on **Vercel**. Responsible solely for presentation, Supabase client session handling, image preview/bounding-box overlay, and calling FastAPI over HTTPS. The visual system is **The Urban Record** (ink + press red on paper, rules instead of shadows), documented in `DESIGN.md` at the repo root with machine-readable tokens in `.impeccable/design.json` and tokens in `frontend/src/app/globals.css`.
 2. **Backend (`backend/`)**: Python FastAPI application deployed as a single container service. Owns all business logic, JWT verification, image validation, ONNX Runtime inference, state-transition enforcement, storage uploads/signed URLs, and analytics queries.
 3. **Data, Auth & Storage (`Supabase`)**: Managed PostgreSQL (with Row Level Security), Supabase Auth (JWT issuer), and private Supabase Storage (`report-images` bucket).
 

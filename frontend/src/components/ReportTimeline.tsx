@@ -27,15 +27,15 @@ const STAGE_ORDER: Record<ReportStatus, number> = {
 function iconForStatus(st: string) {
   switch (st) {
     case "resolved":
-      return <CheckCircle2 className="h-4 w-4" aria-hidden="true" />;
+      return <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />;
     case "rejected":
-      return <XCircle className="h-4 w-4" aria-hidden="true" />;
+      return <XCircle className="h-3.5 w-3.5" aria-hidden="true" />;
     case "verified":
-      return <ShieldCheck className="h-4 w-4" aria-hidden="true" />;
+      return <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />;
     case "in_progress":
-      return <Wrench className="h-4 w-4" aria-hidden="true" />;
+      return <Wrench className="h-3.5 w-3.5" aria-hidden="true" />;
     default:
-      return <Clock className="h-4 w-4" aria-hidden="true" />;
+      return <Clock className="h-3.5 w-3.5" aria-hidden="true" />;
   }
 }
 
@@ -48,11 +48,11 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
         key: "initial-submit",
         label: "Submitted",
         detail: report.ai_detected
-          ? "Uploaded with server-side YOLOv8s pothole screening."
+          ? "Uploaded with server-side pothole screening."
           : "Uploaded as a manual citizen hazard report.",
         timestamp: report.created_at,
         state: "completed",
-        icon: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
+        icon: <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />,
       },
       ...history.map((ev, idx) => {
         const meta = REPORT_STATUS_MAP[ev.new_status as ReportStatus];
@@ -85,11 +85,11 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             key: "submitted",
             label: "Report Submitted",
             detail: report.ai_detected
-              ? "Submitted with server-side AI pothole screening."
+              ? "Submitted with server-side AI hazard screening."
               : "Submitted as a manual citizen report.",
             timestamp: report.created_at,
             state: "completed",
-            icon: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
+            icon: <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />,
           },
           {
             key: "rejected",
@@ -97,7 +97,7 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             detail: report.admin_notes || "Submission did not meet verification requirements.",
             timestamp: report.reviewed_at || report.updated_at,
             state: "rejected",
-            icon: <XCircle className="h-4 w-4" aria-hidden="true" />,
+            icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" />,
           },
         ]
       : [
@@ -105,11 +105,11 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             key: "submitted",
             label: "Submitted",
             detail: report.ai_detected
-              ? "Uploaded with server-side YOLOv8s pothole screening."
+              ? "Uploaded with server-side pothole screening."
               : "Uploaded as a manual citizen hazard report.",
             timestamp: report.created_at,
             state: rank === 0 ? "current" : "completed",
-            icon: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
+            icon: <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />,
           },
           {
             key: "under_review",
@@ -117,7 +117,7 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             detail: "Moderator triage and evidence inspection.",
             timestamp: rank === 1 ? report.reviewed_at || report.updated_at : null,
             state: rank > 1 ? "completed" : rank === 1 ? "current" : "upcoming",
-            icon: <Clock className="h-4 w-4" aria-hidden="true" />,
+            icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
           },
           {
             key: "verified",
@@ -125,7 +125,7 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             detail: "Confirmed hazard visible on the public OpenStreetMap view.",
             timestamp: rank >= 2 ? report.reviewed_at : null,
             state: rank > 2 ? "completed" : rank === 2 ? "current" : "upcoming",
-            icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+            icon: <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
           },
           {
             key: "in_progress",
@@ -133,7 +133,7 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             detail: "Tracked as active remediation.",
             timestamp: rank === 3 ? report.updated_at : null,
             state: rank > 3 ? "completed" : rank === 3 ? "current" : "upcoming",
-            icon: <Wrench className="h-4 w-4" aria-hidden="true" />,
+            icon: <Wrench className="h-3.5 w-3.5" aria-hidden="true" />,
           },
           {
             key: "resolved",
@@ -143,9 +143,9 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
             state: rank === 4 ? "completed" : "upcoming",
             icon:
               rank === 4 ? (
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Circle className="h-4 w-4" aria-hidden="true" />
+                <Circle className="h-3.5 w-3.5" aria-hidden="true" />
               ),
           },
         ];
@@ -155,59 +155,56 @@ export function ReportTimeline({ report }: { report: ReportDetail }) {
 
 function TimelineList({ steps }: { steps: TimelineStep[] }) {
   return (
-    <ol className="space-y-4" aria-label="Report status timeline">
-      {steps.map((step, idx) => {
-        const isLast = idx === steps.length - 1;
-        return (
-          <li key={step.key} className="relative flex gap-3.5">
-            {!isLast && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute top-7 left-3.5 h-[calc(100%-0.5rem)] w-px",
-                  step.state === "completed" ? "bg-[var(--accent)]" : "bg-[var(--border)]"
-                )}
-              />
+    <ol aria-label="Report status timeline" className="relative">
+      <span
+        aria-hidden="true"
+        className="absolute top-2 bottom-4 left-[9px] w-px bg-[var(--rule)]"
+      />
+      {steps.map((step) => (
+        <li key={step.key} className="relative flex gap-3.5 pb-5 last:pb-0">
+          <span
+            className={cn(
+              "relative z-10 mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-[1px] border",
+              step.state === "completed" &&
+                "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]",
+              step.state === "current" &&
+                "border-[var(--press)] bg-[var(--press)] text-white",
+              step.state === "rejected" &&
+                "border-[var(--press)] bg-[var(--sheet)] text-[var(--press)]",
+              step.state === "upcoming" &&
+                "border-[var(--rule-2)] bg-[var(--sheet)] text-[var(--ink-3)]"
             )}
-            <span
-              className={cn(
-                "relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
-                step.state === "completed" &&
-                  "border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300",
-                step.state === "current" &&
-                  "border-[var(--accent)] bg-[var(--accent-subtle)] text-[var(--accent)]",
-                step.state === "rejected" &&
-                  "border-rose-600 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-950/60 dark:text-rose-300",
-                step.state === "upcoming" &&
-                  "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
-              )}
-            >
-              {step.icon}
-            </span>
-            <div className="min-w-0 flex-1 pb-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p
-                  className={cn(
-                    "text-sm font-semibold",
-                    step.state === "upcoming" ? "text-[var(--fg-muted)]" : "text-[var(--fg)]"
-                  )}
-                >
-                  {step.label}
-                </p>
-                {step.timestamp && (
-                  <time dateTime={step.timestamp} className="font-mono-data text-xs text-[var(--fg-muted)]">
-                    {formatDateTime(step.timestamp)}
-                  </time>
+          >
+            {step.icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <p
+                className={cn(
+                  "text-[12.5px] font-semibold",
+                  step.state === "upcoming" ? "text-[var(--ink-3)]" : "text-[var(--ink)]"
                 )}
-              </div>
-              <p className="mt-0.5 text-xs text-[var(--fg-muted)]">{step.detail}</p>
-              {step.actor && (
-                <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-muted)]">By: {step.actor}</p>
+              >
+                {step.label}
+              </p>
+              {step.timestamp && (
+                <time
+                  dateTime={step.timestamp}
+                  className="font-mono text-[12px] text-[var(--ink-3)] tabular-nums"
+                >
+                  {formatDateTime(step.timestamp)}
+                </time>
               )}
             </div>
-          </li>
-        );
-      })}
+            <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-3)]">{step.detail}</p>
+            {step.actor && (
+              <p className="mt-0.5 text-[12px] font-medium text-[var(--ink-3)]">
+                Recorded by {step.actor}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
     </ol>
   );
 }

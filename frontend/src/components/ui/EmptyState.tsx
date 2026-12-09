@@ -1,5 +1,4 @@
 import React from "react";
-import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
@@ -14,16 +13,19 @@ export function EmptyState({ icon, title, description, action, className }: Empt
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-12 text-center",
+        "flex flex-col items-start border border-dashed border-[var(--rule-2)] bg-[var(--sheet)] px-6 py-10",
         className
       )}
     >
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--fg-muted)]">
-        {icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}
+      <div className="flex items-center gap-2.5 text-[var(--ink-3)]">
+        {icon && <span className="[&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
+        <span className="dateline">No entries</span>
       </div>
-      <h3 className="mt-3 text-sm font-semibold text-[var(--fg)]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[var(--fg-muted)]">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="title-sm mt-3 text-[17px] text-[var(--ink)]">{title}</h3>
+      <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[var(--ink-3)]">
+        {description}
+      </p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

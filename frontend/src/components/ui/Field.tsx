@@ -2,10 +2,10 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 const controlBase =
-  "w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--fg)] " +
-  "placeholder:text-[var(--fg-muted)] transition-colors duration-150 " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:border-[var(--accent)] " +
-  "disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-[2px] border border-[var(--rule-2)] bg-[var(--sheet)] px-3 py-2 text-[13px] text-[var(--ink)] " +
+  "placeholder:text-[var(--ink-3)] transition-colors duration-150 " +
+  "hover:border-[var(--rule-ink)] focus-visible:border-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--press)] " +
+  "disabled:cursor-not-allowed disabled:opacity-55";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => {
@@ -14,22 +14,26 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 );
 Input.displayName = "Input";
 
-export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, children, ...props }, ref) => {
-    return (
-      <select ref={ref} className={cn(controlBase, "min-h-10", className)} {...props}>
-        {children}
-      </select>
-    );
-  }
-);
+export const Select = React.forwardRef<
+  HTMLSelectElement,
+  React.SelectHTMLAttributes<HTMLSelectElement>
+>(({ className, children, ...props }, ref) => {
+  return (
+    <select ref={ref} className={cn(controlBase, "min-h-10 cursor-pointer pr-8", className)} {...props}>
+      {children}
+    </select>
+  );
+});
 Select.displayName = "Select";
 
-export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...props }, ref) => {
-    return <textarea ref={ref} className={cn(controlBase, "min-h-24 leading-relaxed", className)} {...props} />;
-  }
-);
+export const Textarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>
+>(({ className, ...props }, ref) => {
+  return (
+    <textarea ref={ref} className={cn(controlBase, "min-h-24 leading-relaxed", className)} {...props} />
+  );
+});
 Textarea.displayName = "Textarea";
 
 interface FormFieldProps {
@@ -45,18 +49,23 @@ interface FormFieldProps {
 export function FormField({ id, label, hint, error, required, children, className }: FormFieldProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-sm font-semibold text-[var(--fg)]">
-        {label}
-        {required && (
-          <span className="ml-1 text-rose-600 dark:text-rose-400" aria-hidden="true">
-            *
-          </span>
-        )}
+      <label
+        htmlFor={id}
+        className="flex items-baseline justify-between gap-2 text-[12px] font-semibold text-[var(--ink)]"
+      >
+        <span>
+          {label}
+          {required && (
+            <span className="ml-1 text-[var(--press)]" aria-hidden="true">
+              *
+            </span>
+          )}
+        </span>
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-[var(--fg-muted)]">{hint}</p>}
+      {hint && !error && <p className="text-[12px] leading-relaxed text-[var(--ink-3)]">{hint}</p>}
       {error && (
-        <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-300">
+        <p role="alert" className="text-[12px] font-semibold text-[var(--alert)]">
           {error}
         </p>
       )}

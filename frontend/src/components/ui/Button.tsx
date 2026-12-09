@@ -7,22 +7,28 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] border border-transparent",
+    "border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] hover:border-[var(--press)] hover:bg-[var(--press)] hover:text-white",
   secondary:
-    "bg-[var(--surface-subtle)] text-[var(--fg)] hover:bg-[var(--border)] border border-[var(--border)]",
+    "border border-[var(--rule-2)] bg-[var(--sheet)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--sheet-deep)]",
   outline:
-    "bg-[var(--surface)] text-[var(--fg)] border border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]",
+    "border border-[var(--ink)] bg-transparent text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]",
   ghost:
-    "bg-transparent text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)] border border-transparent",
+    "border border-transparent bg-transparent text-[var(--ink-2)] hover:bg-[var(--sheet-deep)] hover:text-[var(--ink)]",
   danger:
-    "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 border border-transparent",
+    "border border-[var(--press)] bg-[var(--press)] text-white hover:bg-[var(--press-deep)] hover:border-[var(--press-deep)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "min-h-9 px-3 py-1.5 text-xs gap-1.5",
-  md: "min-h-10 px-4 py-2 text-sm gap-2",
-  lg: "min-h-11 px-5 py-2.5 text-sm gap-2",
+  sm: "min-h-8 px-2.5 py-1.5 text-xs gap-1.5",
+  md: "min-h-10 px-3.5 py-2 text-[13px] gap-2",
+  lg: "min-h-12 px-5 py-2.5 text-sm gap-2.5",
 };
+
+const BASE =
+  "inline-flex items-center justify-center rounded-[2px] font-semibold tracking-[0.005em] " +
+  "transition-[background-color,border-color,color,transform] duration-150 " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--press)] " +
+  "disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-px";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -31,23 +37,28 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", loading = false, disabled, children, type = "button", ...props }, ref) => {
+  (
+    {
+      className,
+      variant = "primary",
+      size = "md",
+      loading = false,
+      disabled,
+      children,
+      type = "button",
+      ...props
+    },
+    ref
+  ) => {
     return (
       <button
         ref={ref}
         type={type}
         disabled={disabled || loading}
-        className={cn(
-          "inline-flex items-center justify-center rounded-lg font-semibold transition-colors duration-150",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]",
-          "disabled:cursor-not-allowed disabled:opacity-55",
-          VARIANT_CLASSES[variant],
-          SIZE_CLASSES[size],
-          className
-        )}
+        className={cn(BASE, VARIANT_CLASSES[variant], SIZE_CLASSES[size], className)}
         {...props}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />}
+        {loading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />}
         {children}
       </button>
     );
@@ -56,12 +67,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = "Button";
 
-export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", extra?: string): string {
-  return cn(
-    "inline-flex items-center justify-center rounded-lg font-semibold transition-colors duration-150",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]",
-    VARIANT_CLASSES[variant],
-    SIZE_CLASSES[size],
-    extra
-  );
+export function buttonClasses(
+  variant: ButtonVariant = "primary",
+  size: ButtonSize = "md",
+  extra?: string
+): string {
+  return cn(BASE, VARIANT_CLASSES[variant], SIZE_CLASSES[size], extra);
 }

@@ -5,7 +5,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-lg bg-[var(--surface-subtle)]", className)}
+      className={cn("animate-pulse rounded-[1px] bg-[var(--sheet-deep)]", className)}
       {...props}
     />
   );
@@ -13,26 +13,30 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 
 export function StatCardSkeleton() {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
-      <Skeleton className="h-3.5 w-28" />
-      <Skeleton className="h-8 w-16" />
-      <Skeleton className="h-3 w-40" />
+    <div className="border border-[var(--rule)] bg-[var(--sheet)] p-4">
+      <Skeleton className="h-2.5 w-24" />
+      <Skeleton className="mt-3 h-7 w-14" />
+      <Skeleton className="mt-2 h-2.5 w-32" />
     </div>
   );
 }
 
 export function ReportCardSkeleton() {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-      <div className="flex gap-2">
-        <Skeleton className="h-5 w-20 rounded-full" />
-        <Skeleton className="h-5 w-24 rounded-full" />
-      </div>
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-2/3" />
-      <div className="flex justify-between pt-1">
-        <Skeleton className="h-3 w-28" />
+    <div className="border border-[var(--rule)] bg-[var(--sheet)] p-4">
+      <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+      <div className="mt-3 flex gap-2">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-4 w-20" />
+      </div>
+      <Skeleton className="mt-3 h-3.5 w-full" />
+      <Skeleton className="mt-2 h-3.5 w-2/3" />
+      <div className="mt-4 flex justify-between border-t border-[var(--rule)] pt-2.5">
+        <Skeleton className="h-2.5 w-24" />
+        <Skeleton className="h-2.5 w-16" />
       </div>
     </div>
   );

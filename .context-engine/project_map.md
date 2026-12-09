@@ -1,16 +1,28 @@
-# Project Map — MetroLens
+# Project Map - MetroLens
 
-## Existing Files (Planning Phase)
-- `AGENTS.md` — Working rules and boundaries
-- `README.md` — Project overview and documentation index
-- `.gitignore` — Exclusions for secrets, `.venv`, `node_modules`, `.onnx` binaries
-- `backend/.env.example` — Backend environment variable template
-- `frontend/.env.example` — Frontend environment variable template
-- `docs/` — 15 architectural, validation, setup, readiness, and planning specifications:
-  - `PROJECT_OVERVIEW.md`, `REQUIREMENTS.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_SPECIFICATION.md`, `AI_MODEL_STRATEGY.md`, `SECURITY_AND_PRIVACY.md`, `IMPLEMENTATION_ROADMAP.md`, `TESTING_STRATEGY.md`, `DEPLOYMENT_GUIDE.md`, `DEVELOPMENT_SETUP.md`, `TECHNICAL_VALIDATION.md`, `FINAL_IMPLEMENTATION_READINESS.md`, `PROJECT_STRUCTURE.md`, `DECISIONS.md`
-- `.context-engine/` — Incremental context files
+## Root
+- `AGENTS.md` - Working rules and boundaries
+- `README.md` - Project overview and documentation index
+- `PRODUCT.md` - Product truth (schema 1): users, flows, and honest-claim boundaries
+- `DESIGN.md` - Design-system authority: "The Urban Record" (tokens, type, rules, components)
+- `.impeccable/design.json` - Machine-readable tokens, color/type metadata, component gallery
+- `LICENSE`, `THIRD_PARTY_NOTICES.md` - AGPL-3.0 and third-party attribution
+- `.gitignore` - Exclusions for secrets, `.venv`, `node_modules`, `.onnx` binaries
 
-## Planned Modules (Pending Approval)
-- `backend/app/...` — FastAPI backend
-- `backend/sql/001_schema_and_rls.sql` — PostgreSQL schema & RLS policies
-- `frontend/src/...` — Next.js App Router application
+## Backend (`backend/`)
+- `app/` - FastAPI modular monolith: `api/v1/`, `services/`, `schemas/`, `models/`, `core/`
+- `sql/001`–`006` - PostgreSQL schema, RLS, and audit-hardening migrations
+- `models/` - Local ONNX artifact storage (binaries gitignored)
+- `.env.example`, `Dockerfile`, `requirements.txt`
+
+## Frontend (`frontend/`)
+- `src/app/` - Next.js App Router routes: `/`, `/map`, `/dashboard`, `/reports`, `/reports/[id]`, `/report/new`, `/login`, `/register`, `/admin`, `/admin/reports`
+- `src/app/globals.css` - Design tokens, editorial type, rules, stamps, Leaflet paper map, motion, print
+- `src/components/ui/` - Local primitives: Button, Card, Badge, Field, Dialog, Toast, Skeleton, EmptyState, PageHeader, AuthGate
+- `src/components/` - Navbar/masthead, LeafletMap, BboxOverlay, StatusBadges, ReportTimeline, AdminShell, AuthAside, providers
+- `src/lib/` - Typed API client, i18n dictionaries (EN/BN), constants (categories, statuses, jurisdictions), types
+- `.env.example` - Public Supabase URL/key and API base URL only
+
+## Docs & Context
+- `docs/` - Architecture, requirements, DB, API, AI strategy, security, structure, testing, deployment
+- `.context-engine/` - Incremental context: `PROJECT_CONTEXT.md`, `architecture.md`, `project_map.md`, `metadata.json`

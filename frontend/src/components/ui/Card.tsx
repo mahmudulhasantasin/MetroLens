@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]",
+        "rounded-[2px] border border-[var(--rule)] bg-[var(--sheet)] text-[var(--ink)]",
         className
       )}
       {...props}
@@ -13,16 +13,30 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   );
 }
 
+/** A card whose heading sits on a ruled band, the way a record sheet is filed. */
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 px-5 pt-5", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-1 border-b border-[var(--rule)] px-5 py-3.5",
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-base font-semibold tracking-tight text-[var(--fg)]", className)} {...props} />;
+  return (
+    <h2
+      className={cn("title-sm text-[15px] text-[var(--ink)]", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-[var(--fg-muted)]", className)} {...props} />;
+  return <p className={cn("text-[13px] leading-relaxed text-[var(--ink-3)]", className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -32,7 +46,10 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-3.5", className)}
+      className={cn(
+        "flex items-center justify-between gap-3 border-t border-[var(--rule)] px-5 py-3",
+        className
+      )}
       {...props}
     />
   );

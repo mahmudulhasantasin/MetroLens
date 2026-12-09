@@ -20,10 +20,6 @@ import {
 import {
   Button,
   buttonClasses,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   FormField,
   Input,
   PageHeader,
@@ -38,8 +34,60 @@ import { formatDateTime, formatTrackingId } from "@/lib/utils";
 
 const StaticLocationMap = dynamic(
   () => import("@/components/LeafletMap").then((m) => m.StaticLocationMap),
-  { ssr: false, loading: () => <div className="h-52 animate-pulse rounded-xl bg-[var(--surface-subtle)]" /> }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-52 animate-pulse border border-[var(--rule)] bg-[var(--sheet-deep)]" />
+    ),
+  }
 );
+
+function RecordSection({
+  title,
+  aside,
+  children,
+  className,
+}: {
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={className}>
+      <div className="flex items-center justify-between gap-3 border-t-2 border-[var(--ink)] pt-2.5">
+        <h2 className="title-sm text-[14px] text-[var(--ink)]">{title}</h2>
+        {aside}
+      </div>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function Ledger({
+  rows,
+}: {
+  rows: Array<{ label: string; value: React.ReactNode; mono?: boolean }>;
+}) {
+  return (
+    <dl className="divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+      {rows.map((row) => (
+        <div key={row.label} className="flex items-start justify-between gap-4 py-2.5">
+          <dt className="text-[12px] text-[var(--ink-3)]">{row.label}</dt>
+          <dd
+            className={
+              row.mono
+                ? "max-w-[62%] text-right font-mono text-[12px] font-medium text-[var(--ink)] tabular-nums"
+                : "max-w-[62%] text-right text-[12px] font-medium text-[var(--ink)]"
+            }
+          >
+            {row.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function ReportDetailsContent() {
   const params = useParams<{ id: string }>();
@@ -117,7 +165,7 @@ function ReportDetailsContent() {
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl space-y-6">
-        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-10 w-64" />
         <div className="grid gap-6 md:grid-cols-2">
           <Skeleton className="h-80" />
           <Skeleton className="h-80" />
@@ -131,7 +179,7 @@ function ReportDetailsContent() {
       <div className="mx-auto max-w-xl space-y-4">
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+          className="border border-[var(--rule-ink)] bg-[var(--sheet)] px-4 py-5 text-[12.5px] leading-relaxed text-[var(--alert)]"
         >
           {error}
         </div>
@@ -147,7 +195,7 @@ function ReportDetailsContent() {
   if (publicReport && !report) {
     const shortId = formatTrackingId(publicReport.id);
     return (
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-4xl space-y-7">
         <PageHeader
           title={`Report ${shortId}`}
           description={t.reportDetail.publicBadge}
@@ -155,7 +203,7 @@ function ReportDetailsContent() {
           backLabel={t.reportDetail.backToPublicMap}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--rule)] pb-4">
           <IssueTypeBadge issueType={publicReport.issue_type} />
           <StatusBadge status={publicReport.status} />
           <SeverityBadge severity={publicReport.severity} source={publicReport.severity_source} />
@@ -166,54 +214,52 @@ function ReportDetailsContent() {
           )}
         </div>
 
-        <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)]">
+        <p className="border-l-2 border-[var(--press)] bg-[var(--press-wash)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--ink-2)]">
           {t.reportDetail.publicNotice}
         </p>
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <CardTitle>{t.reportDetail.submittedDetails}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <p className="whitespace-pre-wrap text-[var(--fg)]">{publicReport.description}</p>
-              <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="text-[var(--fg-muted)]">{t.reportNew.coordinatesLabel}</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {publicReport.latitude.toFixed(5)}, {publicReport.longitude.toFixed(5)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">{t.reportNew.areaLandmarkLabel}</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
-                    {publicReport.area_name || t.reportNew.notSpecified}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">{t.reportDetail.communityConfirmations}</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {publicReport.verification_count ?? 0}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">{t.reportNew.submittedAtLabel}</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {formatDateTime(publicReport.created_at)}
-                  </dd>
-                </div>
-              </dl>
-            </CardContent>
-          </Card>
+        <div className="grid gap-8 lg:grid-cols-5">
+          <div className="space-y-7 lg:col-span-3">
+            <RecordSection title={t.reportDetail.submittedDetails}>
+              <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[var(--ink)]">
+                {publicReport.description}
+              </p>
+              <div className="mt-4">
+                <Ledger
+                  rows={[
+                    {
+                      label: t.reportNew.coordinatesLabel,
+                      value: `${publicReport.latitude.toFixed(5)}, ${publicReport.longitude.toFixed(5)}`,
+                      mono: true,
+                    },
+                    {
+                      label: t.reportNew.areaLandmarkLabel,
+                      value: publicReport.area_name || t.reportNew.notSpecified,
+                    },
+                    {
+                      label: t.reportDetail.communityConfirmations,
+                      value: publicReport.verification_count ?? 0,
+                      mono: true,
+                    },
+                    {
+                      label: t.reportNew.submittedAtLabel,
+                      value: formatDateTime(publicReport.created_at),
+                      mono: true,
+                    },
+                  ]}
+                />
+              </div>
+            </RecordSection>
+          </div>
 
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle>{t.reportDetail.pinnedLocation}</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div className="space-y-7 lg:col-span-2">
+            <RecordSection
+              title={t.reportDetail.pinnedLocation}
+              aside={<span className="dateline text-[var(--ink-3)]">OSM</span>}
+            >
               <StaticLocationMap latitude={publicReport.latitude} longitude={publicReport.longitude} />
-            </CardContent>
-          </Card>
+            </RecordSection>
+          </div>
         </div>
       </div>
     );
@@ -236,7 +282,7 @@ function ReportDetailsContent() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-7">
       <PageHeader
         title={`Report ${shortId}`}
         description={`Reference UUID: ${report.id}`}
@@ -245,12 +291,12 @@ function ReportDetailsContent() {
         actions={
           <Button variant="outline" size="sm" onClick={() => void copyId()}>
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            Copy Tracking ID
+            Copy tracking ID
           </Button>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--rule)] pb-4">
         <IssueTypeBadge issueType={report.issue_type} />
         <StatusBadge status={report.status} />
         <SeverityBadge severity={report.severity} source={report.severity_source} />
@@ -262,198 +308,213 @@ function ReportDetailsContent() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+          className="border-l-2 border-[var(--alert)] bg-[var(--alert-wash)] px-3.5 py-2.5 text-[12px] text-[var(--alert)]"
         >
           {error}
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
+      <div className="grid gap-8 lg:grid-cols-5">
+        <div className="space-y-7 lg:col-span-3">
           {report.image_url ? (
-            <BboxOverlay
-              imageUrl={report.image_url}
-              alt="Submitted road evidence"
-              detections={report.bounding_boxes}
-            />
+            <figure className="m-0">
+              <BboxOverlay
+                imageUrl={report.image_url}
+                alt="Submitted road evidence"
+                detections={report.bounding_boxes}
+              />
+              <figcaption className="mt-1.5 flex items-center justify-between gap-3 text-[12px] text-[var(--ink-3)]">
+                <span className="dateline">Evidence plate · citizen submitted</span>
+                <span className="font-mono tabular-nums">
+                  {report.bounding_boxes.length} screening box
+                  {report.bounding_boxes.length === 1 ? "" : "es"}
+                </span>
+              </figcaption>
+            </figure>
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-sm text-[var(--fg-muted)]">
-              Private evidence preview unavailable.
+            <div className="flex h-64 items-center justify-center border border-dashed border-[var(--rule-2)] bg-[var(--sheet)]">
+              <span className="dateline text-[var(--ink-3)]">Private evidence preview unavailable</span>
             </div>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Submitted Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <p className="whitespace-pre-wrap text-[var(--fg)]">{report.description}</p>
+          <RecordSection title="Submitted details">
+            <p className="whitespace-pre-wrap text-[13.5px] leading-relaxed text-[var(--ink)]">
+              {report.description}
+            </p>
 
-              <dl className="grid gap-3 border-t border-[var(--border)] pt-4 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Coordinates</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {report.latitude.toFixed(5)}, {report.longitude.toFixed(5)} ({report.location_source.toUpperCase()})
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Area / Landmark</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--fg)]">{report.area_name || "Not specified"}</dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">AI Screening</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
-                    {report.ai_detected
+            <div className="mt-4">
+              <Ledger
+                rows={[
+                  {
+                    label: "Coordinates",
+                    value: `${report.latitude.toFixed(5)}, ${report.longitude.toFixed(
+                      5
+                    )} (${report.location_source.toUpperCase()})`,
+                    mono: true,
+                  },
+                  {
+                    label: "Area / landmark",
+                    value: report.area_name || "Not specified",
+                  },
+                  {
+                    label: "AI screening",
+                    value: report.ai_detected
                       ? `Detected (${Math.round((report.ai_confidence ?? 0) * 100)}%)`
-                      : "Manual / No AI pothole box"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Citizen AI Confirmation</dt>
-                  <dd className="mt-0.5 font-medium text-[var(--fg)]">
-                    {report.user_confirmed_ai === null
-                      ? "N/A (Manual)"
-                      : report.user_confirmed_ai
-                        ? "Confirmed by citizen"
-                        : "Rejected by citizen"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Submitted</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {formatDateTime(report.created_at)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Last Updated</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {formatDateTime(report.updated_at)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--fg-muted)]">Community Confirmations</dt>
-                  <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                    {report.verification_count ?? 0}
-                  </dd>
-                </div>
-              </dl>
+                      : "Manual / no AI pothole box",
+                  },
+                  {
+                    label: "Citizen AI confirmation",
+                    value:
+                      report.user_confirmed_ai === null
+                        ? "N/A (manual)"
+                        : report.user_confirmed_ai
+                          ? "Confirmed by citizen"
+                          : "Rejected by citizen",
+                  },
+                  {
+                    label: "Submitted",
+                    value: formatDateTime(report.created_at),
+                    mono: true,
+                  },
+                  {
+                    label: "Last updated",
+                    value: formatDateTime(report.updated_at),
+                    mono: true,
+                  },
+                  {
+                    label: "Community confirmations",
+                    value: report.verification_count ?? 0,
+                    mono: true,
+                  },
+                ]}
+              />
+            </div>
+          </RecordSection>
 
-              {report.priority && (
-                <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]/60 p-3.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--fg)]">{t.map.rulePriorityTitle}</span>
-                    <PriorityBadge priority={report.priority} />
-                  </div>
-                  {report.priority.reasons.length > 0 && (
-                    <ul className="list-disc space-y-1 pl-4 text-[var(--fg-muted)]">
-                      {report.priority.reasons.map((reason, idx) => (
-                        <li key={idx}>{reason}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-
-              {report.admin_notes && (
-                <div className="rounded-lg border border-sky-200 bg-sky-50 p-3.5 dark:border-sky-800 dark:bg-sky-950/50">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-sky-900 dark:text-sky-200">
-                    Moderator Notes
-                  </p>
-                  <p className="mt-1 text-sm text-sky-950 dark:text-sky-100">{report.admin_notes}</p>
-                </div>
-              )}
-
-              {(report.resolution_image_url || report.resolution_notes) && (
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/80 dark:bg-emerald-950/40">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
-                      Resolution Evidence
-                    </p>
-                    {report.resolved_at && (
-                      <span className="font-mono-data text-xs text-emerald-800 dark:text-emerald-300">
-                        {formatDateTime(report.resolved_at)}
+          {report.priority && (
+            <RecordSection
+              title={t.map.rulePriorityTitle}
+              aside={<PriorityBadge priority={report.priority} />}
+            >
+              {report.priority.reasons.length > 0 ? (
+                <ul className="space-y-1 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                  {report.priority.reasons.map((reason, idx) => (
+                    <li key={idx} className="flex gap-1.5">
+                      <span className="text-[var(--press)]" aria-hidden="true">
+                        —
                       </span>
-                    )}
-                  </div>
-                  {report.resolution_image_url && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={report.resolution_image_url}
-                      alt="Moderator resolution evidence"
-                      className="max-h-64 w-full rounded-lg border border-emerald-200 object-contain bg-slate-950 dark:border-emerald-800"
-                    />
-                  )}
-                  {report.resolution_notes && (
-                    <p className="text-sm text-emerald-950 dark:text-emerald-100">
-                      {report.resolution_notes}
-                    </p>
-                  )}
-                </div>
+                      <span>{reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[12px] text-[var(--ink-3)]">No rule reasons recorded.</p>
               )}
+            </RecordSection>
+          )}
 
-              {canCitizenEdit && (
-                <form onSubmit={handleSave} className="space-y-4 border-t border-[var(--border)] pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                    Edit Submitted Report (Locked once under review)
+          {report.admin_notes && (
+            <RecordSection
+              title="Moderator notes"
+              aside={<span className="stamp text-[var(--review)]">Official</span>}
+            >
+              <p className="border-l-2 border-[var(--review)] bg-[var(--review-wash)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[var(--review)]">
+                {report.admin_notes}
+              </p>
+            </RecordSection>
+          )}
+
+          {(report.resolution_image_url || report.resolution_notes) && (
+            <RecordSection
+              title="Resolution evidence"
+              aside={
+                report.resolved_at ? (
+                  <span className="font-mono text-[12px] text-[var(--verified)] tabular-nums">
+                    {formatDateTime(report.resolved_at)}
+                  </span>
+                ) : undefined
+              }
+            >
+              <div className="space-y-3 border border-[var(--verified)]/40 bg-[var(--verified-wash)]/50 p-3.5">
+                {report.resolution_image_url && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={report.resolution_image_url}
+                    alt="Moderator resolution evidence"
+                    className="max-h-64 w-full border border-[var(--rule-2)] bg-[#0b0b08] object-contain"
+                  />
+                )}
+                {report.resolution_notes && (
+                  <p className="text-[12.5px] leading-relaxed text-[var(--ink)]">
+                    {report.resolution_notes}
                   </p>
-                  <FormField id="edit-desc" label="Description" required>
-                    <Textarea
-                      id="edit-desc"
-                      rows={3}
-                      minLength={10}
-                      maxLength={2000}
-                      value={editDesc}
-                      onChange={(e) => setEditDesc(e.target.value)}
+                )}
+              </div>
+            </RecordSection>
+          )}
+
+          {canCitizenEdit && (
+            <RecordSection
+              title="Amend submission"
+              aside={<span className="dateline text-[var(--ink-3)]">Locked once under review</span>}
+            >
+              <form onSubmit={handleSave} className="space-y-4">
+                <FormField id="edit-desc" label="Description" required>
+                  <Textarea
+                    id="edit-desc"
+                    rows={3}
+                    minLength={10}
+                    maxLength={2000}
+                    value={editDesc}
+                    onChange={(e) => setEditDesc(e.target.value)}
+                  />
+                </FormField>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField id="edit-area" label="Area / Landmark">
+                    <Input
+                      id="edit-area"
+                      value={editArea}
+                      maxLength={120}
+                      onChange={(e) => setEditArea(e.target.value)}
                     />
                   </FormField>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField id="edit-area" label="Area / Landmark">
-                      <Input
-                        id="edit-area"
-                        value={editArea}
-                        maxLength={120}
-                        onChange={(e) => setEditArea(e.target.value)}
-                      />
-                    </FormField>
-                    <FormField id="edit-severity" label="Severity">
-                      <Select
-                        id="edit-severity"
-                        value={editSeverity}
-                        onChange={(e) => setEditSeverity(e.target.value as SeverityLevel)}
-                      >
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                      </Select>
-                    </FormField>
-                  </div>
-                  <Button type="submit" loading={saving} size="sm">
-                    {saving ? "Saving..." : "Save Changes"}
-                  </Button>
-                </form>
-              )}
-            </CardContent>
-          </Card>
+                  <FormField id="edit-severity" label="Severity">
+                    <Select
+                      id="edit-severity"
+                      value={editSeverity}
+                      onChange={(e) => setEditSeverity(e.target.value as SeverityLevel)}
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </Select>
+                  </FormField>
+                </div>
+                <Button type="submit" loading={saving} size="sm">
+                  {saving ? "Saving…" : "Save Changes"}
+                </Button>
+              </form>
+            </RecordSection>
+          )}
         </div>
 
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Status Timeline</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ReportTimeline report={report} />
-            </CardContent>
-          </Card>
+        <div className="space-y-7 lg:col-span-2">
+          <RecordSection
+            title="Status timeline"
+            aside={<span className="dateline text-[var(--ink-3)]">Audit trail</span>}
+          >
+            <ReportTimeline report={report} />
+          </RecordSection>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Pinned Location</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StaticLocationMap latitude={report.latitude} longitude={report.longitude} />
-            </CardContent>
-          </Card>
+          <RecordSection
+            title="Pinned location"
+            aside={<span className="dateline text-[var(--ink-3)]">OSM</span>}
+          >
+            <StaticLocationMap latitude={report.latitude} longitude={report.longitude} />
+            <p className="mt-2 font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+              {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}
+            </p>
+          </RecordSection>
         </div>
       </div>
     </div>

@@ -8,6 +8,35 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_CENTER: [number, number] = [23.7808, 90.4071];
 
+function recordPin(index: number, color: string, selected: boolean): L.DivIcon {
+  return L.divIcon({
+    className: cn("ml-pin", selected && "ml-pin--selected"),
+    html: `<div class="ml-pin__body"><span class="ml-pin__index" style="background:${color}">${index}</span><span class="ml-pin__bar" style="background:${color}"></span></div>`,
+    iconSize: [30, 18],
+    iconAnchor: [15, 9],
+  });
+}
+
+function useMapResize(mapRef: React.RefObject<L.Map | null>, containerRef: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    if (!map || !el) return;
+    const invalidate = () => map.invalidateSize({ pan: false });
+    invalidate();
+    const timer = window.setTimeout(invalidate, 180);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(invalidate);
+      observer.observe(el);
+    }
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [mapRef, containerRef]);
+}
+
 interface PublicMapProps {
   reports: PublicReportItem[];
   selectedId?: string | null;
@@ -35,9 +64,12 @@ export function PublicHazardMap({
     const map = L.map(containerRef.current, {
       center: DEFAULT_CENTER,
       zoom: 12,
+      zoomControl: true,
+      attributionControl: true,
     });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
     const layer = L.layerGroup().addTo(map);
@@ -51,6 +83,8 @@ export function PublicHazardMap({
     };
   }, []);
 
+  useMapResize(mapRef, containerRef);
+
   useEffect(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
@@ -60,36 +94,38 @@ export function PublicHazardMap({
     if (reports.length === 0) return;
 
     const bounds: [number, number][] = [];
-    for (const r of reports) {
+    reports.forEach((r, i) => {
       const isSelected = r.id === selectedId;
-      const catColor = ISSUE_CATEGORY_MAP[r.issue_type]?.markerColor ?? "#0f766e";
-      const fillColor =
-        r.status === "resolved" ? "#059669" : r.severity === "high" ? "#dc2626" : catColor;
+      const catColor = ISSUE_CATEGORY_MAP[r.issue_type]?.markerColor ?? "#c3111a";
+      const color =
+        r.status === "resolved" ? "#0d6b46" : r.severity === "high" ? "#c3111a" : catColor;
 
-      const marker = L.circleMarker([r.latitude, r.longitude], {
-        radius: isSelected ? 12 : 9,
-        fillColor,
-        color: isSelected ? "#0f172a" : "#ffffff",
-        weight: isSelected ? 3 : 2,
-        opacity: 1,
-        fillOpacity: 0.92,
+      const marker = L.marker([r.latitude, r.longitude], {
+        icon: recordPin(i + 1, color, isSelected),
+        keyboard: true,
+        title: `${ISSUE_CATEGORY_MAP[r.issue_type]?.shortLabel ?? r.issue_type}, ${
+          REPORT_STATUS_MAP[r.status]?.label ?? r.status
+        }`,
       });
 
       const catLabel = ISSUE_CATEGORY_MAP[r.issue_type]?.shortLabel ?? r.issue_type;
       const statusLabel = REPORT_STATUS_MAP[r.status]?.label ?? r.status;
-      marker.bindTooltip(`${catLabel} (${statusLabel})`, { direction: "top" });
+      marker.bindTooltip(`${String(i + 1).padStart(2, "0")} · ${catLabel} · ${statusLabel}`, {
+        direction: "top",
+        offset: [0, -10],
+      });
       marker.on("click", () => {
         onSelectRef.current?.(r);
       });
       marker.addTo(layer);
       bounds.push([r.latitude, r.longitude]);
-    }
+    });
 
     if (!selectedId) {
       if (bounds.length === 1) {
         map.setView(bounds[0], 15);
       } else if (bounds.length > 1) {
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
       }
     }
   }, [reports, selectedId]);
@@ -107,7 +143,10 @@ export function PublicHazardMap({
     <div
       ref={containerRef}
       aria-label="Interactive public hazard map"
-      className={cn("w-full rounded-xl border border-[var(--border)]", heightClass)}
+      className={cn(
+        "w-full border border-[var(--rule-2)] bg-[var(--sheet-deep)]",
+        heightClass
+      )}
     />
   );
 }
@@ -139,7 +178,8 @@ export function LocationPickerMap({
       latitude !== null && longitude !== null ? [latitude, longitude] : DEFAULT_CENTER;
     const map = L.map(containerRef.current, { center: initial, zoom: 13 });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
 
@@ -156,6 +196,8 @@ export function LocationPickerMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useMapResize(mapRef, containerRef);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || latitude === null || longitude === null) return;
@@ -163,11 +205,11 @@ export function LocationPickerMap({
       markerRef.current.setLatLng([latitude, longitude]);
     } else {
       markerRef.current = L.circleMarker([latitude, longitude], {
-        radius: 9,
-        fillColor: "#0f766e",
-        color: "#ffffff",
+        radius: 7,
+        fillColor: "#c3111a",
+        color: "#fbfaf6",
         weight: 2,
-        fillOpacity: 0.95,
+        fillOpacity: 1,
       }).addTo(map);
     }
     map.setView([latitude, longitude], Math.max(map.getZoom(), 14));
@@ -177,7 +219,10 @@ export function LocationPickerMap({
     <div
       ref={containerRef}
       aria-label="Click on map to pick hazard location"
-      className={cn("w-full cursor-crosshair rounded-xl border border-[var(--border-strong)]", heightClass)}
+      className={cn(
+        "w-full cursor-crosshair border border-[var(--rule-2)]",
+        heightClass
+      )}
     />
   );
 }
@@ -200,17 +245,22 @@ export function StaticLocationMap({
       center: [latitude, longitude],
       zoom: 15,
       scrollWheelZoom: false,
+      zoomControl: false,
+      dragging: false,
+      keyboard: false,
+      attributionControl: true,
     });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
     L.circleMarker([latitude, longitude], {
-      radius: 9,
-      fillColor: "#0f766e",
-      color: "#ffffff",
+      radius: 7,
+      fillColor: "#c3111a",
+      color: "#fbfaf6",
       weight: 2,
-      fillOpacity: 0.95,
+      fillOpacity: 1,
     }).addTo(map);
     mapRef.current = map;
 
@@ -220,11 +270,13 @@ export function StaticLocationMap({
     };
   }, [latitude, longitude]);
 
+  useMapResize(mapRef, containerRef);
+
   return (
     <div
       ref={containerRef}
       aria-label="Reported hazard location on map"
-      className={cn("w-full rounded-xl border border-[var(--border)]", heightClass)}
+      className={cn("w-full border border-[var(--rule-2)]", heightClass)}
     />
   );
 }

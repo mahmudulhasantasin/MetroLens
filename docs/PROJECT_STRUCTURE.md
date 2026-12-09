@@ -8,6 +8,9 @@ civicProject/
 ├── LICENSE                           # GNU AGPL-3.0 license for MetroLens code
 ├── THIRD_PARTY_NOTICES.md            # Third-party model, dataset, and OSM notices
 ├── README.md                         # Project introduction, setup, and attribution
+├── PRODUCT.md                        # Product truth: users, flows, honest claims
+├── DESIGN.md                         # Design system authority: "The Urban Record"
+├── .impeccable/design.json           # Machine-readable tokens & component gallery
 ├── render.yaml                       # Render Free Web Service blueprint
 ├── .gitignore                        # Secret, artifact, build, and env exclusions
 ├── .context-engine/                  # Incremental project context metadata
@@ -92,14 +95,20 @@ civicProject/
         │       ├── page.tsx          # Admin analytics & overview
         │       └── reports/page.tsx  # Admin moderation queue
         ├── components/
-        │   ├── ui/                   # shadcn/ui primitives
-        │   ├── layout/               # Navbar, AuthGuard, RoleBadge
-        │   ├── detection/            # ImageDropzone, BboxCanvasOverlay, DetectionConfirm
-        │   ├── map/                  # LeafletMapView, LocationPickerMap (client-only)
-        │   └── reports/              # StatusBadge, ProvenanceBadge, ReportCard
+        │   ├── ui/                   # Local primitives: Button, Card, Badge, Field, Dialog,
+        │   │                         #   Toast, Skeleton, EmptyState, PageHeader, AuthGate
+        │   ├── Navbar.tsx            # Masthead: nav, locale, theme, notifications
+        │   ├── LeafletMap.tsx        # Public/report/picker maps + numbered record pins
+        │   ├── BboxOverlay.tsx       # Heuristic bbox evidence plate
+        │   ├── StatusBadges.tsx      # Status / category / severity / provenance chips
+        │   ├── ReportTimeline.tsx    # Lifecycle history ledger
+        │   ├── AdminShell.tsx        # Operations-desk navigation
+        │   ├── AuthAside.tsx         # Field note beside the auth sheet
+        │   └── AuthProvider.tsx, LocaleProvider.tsx, ThemeProvider.tsx
         ├── lib/
         │   ├── supabase/             # Browser & server Supabase anon clients
         │   ├── api-client.ts         # Typed FastAPI fetch wrapper (attaches JWT)
+        │   ├── i18n/                 # English + Bangla dictionaries
         │   └── types.ts              # Shared TypeScript DTOs matching OpenAPI
         └── hooks/
 ```

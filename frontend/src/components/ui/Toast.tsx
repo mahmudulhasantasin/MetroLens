@@ -22,9 +22,15 @@ const ToastContext = createContext<ToastContextValue>({
 });
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/90 dark:text-emerald-100",
-  error: "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-800 dark:bg-rose-950/90 dark:text-rose-100",
-  info: "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--fg)]",
+  success: "border-[var(--verified)] bg-[var(--verified-wash)] text-[var(--verified)]",
+  error: "border-[var(--alert)] bg-[var(--alert-wash)] text-[var(--alert)]",
+  info: "border-[var(--ink)] bg-[var(--sheet)] text-[var(--ink)]",
+};
+
+const ICONS: Record<ToastTone, React.ReactNode> = {
+  success: <CheckCircle2 className="h-4 w-4" aria-hidden="true" />,
+  error: <AlertCircle className="h-4 w-4" aria-hidden="true" />,
+  info: <Info className="h-4 w-4" aria-hidden="true" />,
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -49,35 +55,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed right-3 bottom-3 z-50 flex w-full max-w-sm flex-col gap-2 sm:right-4 sm:bottom-4"
       >
         {toasts.map((t) => (
           <div
             key={t.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg",
+              "pointer-events-auto flex items-start gap-2.5 rounded-[2px] border bg-[var(--sheet)] p-3 shadow-[0_18px_40px_-22px_rgba(10,10,8,0.5)]",
               TONE_STYLES[t.tone]
             )}
           >
-            <div className="mt-0.5 shrink-0">
-              {t.tone === "success" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              ) : t.tone === "error" ? (
-                <AlertCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
-              ) : (
-                <Info className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-              )}
-            </div>
-            <div className="flex-1 text-sm">
-              <p className="font-semibold">{t.title}</p>
-              {t.description && <p className="mt-0.5 text-xs opacity-85">{t.description}</p>}
+            <span className="mt-0.5 shrink-0">{ICONS[t.tone]}</span>
+            <div className="flex-1">
+              <p className="text-[13px] font-semibold">{t.title}</p>
+              {t.description && <p className="mt-0.5 text-[12px] opacity-80">{t.description}</p>}
             </div>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
-              className="rounded p-1 opacity-70 hover:opacity-100"
+              className="rounded-[1px] p-1 opacity-60 transition-opacity hover:opacity-100"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

@@ -3,10 +3,10 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AuthAside } from "@/components/AuthAside";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { FormField, Input } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
@@ -75,88 +75,104 @@ function LoginForm() {
     }
   };
 
+  const hasDemo = Boolean(DEMO_EMAIL && DEMO_PASSWORD);
+
   return (
-    <Card className="mx-auto my-10 max-w-md">
-      <CardContent className="p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-[var(--fg)]">{t.auth.signInTitle}</h1>
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">{t.auth.signInSubtitle}</p>
+    <div className="mx-auto my-8 grid w-full max-w-[1080px] gap-10 lg:my-14 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-16">
+      <div className="w-full max-w-[420px] border border-[var(--rule-ink)] bg-[var(--sheet)]">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-2">
+          <span className="dateline text-[var(--ink-3)]">Citizen access</span>
+          <span className="dateline text-[var(--press)]">Dhaka</span>
+        </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
-          >
-            {error}
-          </div>
-        )}
+        <div className="px-5 py-6 sm:px-7 sm:py-8">
+          <h1 className="display text-[clamp(1.5rem,4vw,1.9rem)] text-[var(--ink)]">
+            {t.auth.signInTitle}
+          </h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-3)]">
+            {t.auth.signInSubtitle}
+          </p>
 
-        {DEMO_EMAIL && DEMO_PASSWORD && (
-          <div className="mt-5 space-y-4">
-            <Button
-              type="button"
-              size="lg"
-              loading={demoSubmitting}
-              disabled={submitting}
-              onClick={() => void handleDemoLogin()}
-              className="w-full"
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 border-l-2 border-[var(--alert)] bg-[var(--alert-wash)] px-3 py-2 text-[12px] leading-relaxed text-[var(--alert)]"
             >
-              {demoSubmitting ? t.auth.demoSigningIn : t.auth.demoLogin}
-            </Button>
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-[var(--border)]" />
-              <span className="mx-3 shrink-0 text-xs uppercase tracking-wider text-[var(--fg-muted)]">
-                or
-              </span>
-              <div className="flex-grow border-t border-[var(--border)]" />
+              {error}
             </div>
-          </div>
-        )}
+          )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <FormField id="login-email" label={t.auth.email} required>
-            <Input
-              id="login-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="citizen@example.com"
-            />
-          </FormField>
+          {hasDemo && (
+            <div className="mt-5 space-y-4">
+              <Button
+                type="button"
+                size="lg"
+                loading={demoSubmitting}
+                disabled={submitting}
+                onClick={() => void handleDemoLogin()}
+                className="w-full"
+              >
+                {demoSubmitting ? t.auth.demoSigningIn : t.auth.demoLogin}
+              </Button>
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-[var(--rule)]" />
+                <span className="dateline text-[var(--ink-3)]">or by account</span>
+                <span className="h-px flex-1 bg-[var(--rule)]" />
+              </div>
+            </div>
+          )}
 
-          <FormField id="login-password" label={t.auth.password} required>
-            <Input
-              id="login-password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </FormField>
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <FormField id="login-email" label={t.auth.email} required>
+              <Input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="citizen@example.com"
+              />
+            </FormField>
 
-          <Button
-            type="submit"
-            variant={DEMO_EMAIL && DEMO_PASSWORD ? "outline" : "primary"}
-            loading={submitting}
-            disabled={demoSubmitting}
-            className="w-full"
-            size="lg"
+            <FormField id="login-password" label={t.auth.password} required>
+              <Input
+                id="login-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </FormField>
+
+            <Button
+              type="submit"
+              variant={hasDemo ? "outline" : "primary"}
+              loading={submitting}
+              disabled={demoSubmitting}
+              className="w-full"
+              size="lg"
+            >
+              {submitting ? t.auth.signingIn : t.nav.signIn}
+            </Button>
+          </form>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] bg-[var(--paper)] px-5 py-3">
+          <span className="text-[12px] text-[var(--ink-3)]">{t.auth.needAccount}</span>
+          <Link
+            href="/register"
+            className="text-[12px] font-bold text-[var(--press)] underline decoration-1 underline-offset-4 hover:text-[var(--press-deep)]"
           >
-            {submitting ? t.auth.signingIn : t.nav.signIn}
-          </Button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-[var(--fg-muted)]">
-          {t.auth.needAccount}{" "}
-          <Link href="/register" className="font-semibold text-[var(--accent)] hover:underline">
             {t.nav.register}
           </Link>
-        </p>
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+
+      <AuthAside className="hidden lg:block lg:pt-1" />
+    </div>
   );
 }
 
@@ -164,11 +180,10 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto my-10 max-w-md">
-          <Skeleton className="h-80 w-full rounded-xl" />
+        <div className="mx-auto my-8 w-full max-w-[420px]">
+          <Skeleton className="h-[26rem] w-full" />
         </div>
-      }
-    >
+      }    >
       <LoginForm />
     </Suspense>
   );

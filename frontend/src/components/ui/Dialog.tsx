@@ -66,7 +66,7 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0b08]/60 p-4 backdrop-blur-[1px]"
       role="presentation"
       onClick={onClose}
     >
@@ -77,16 +77,16 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="w-full max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xl outline-none"
+        className="w-full max-w-lg rounded-[2px] border border-[var(--rule-ink)] bg-[var(--sheet)] shadow-[0_24px_60px_-24px_rgba(10,10,8,0.55)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-3.5">
           <div>
-            <h2 id={titleId} className="text-base font-semibold text-[var(--fg)]">
+            <h2 id={titleId} className="title-sm text-[16px] text-[var(--ink)]">
               {title}
             </h2>
             {description && (
-              <p id={descId} className="mt-1 text-sm text-[var(--fg-muted)]">
+              <p id={descId} className="mt-1 text-[12px] leading-relaxed text-[var(--ink-3)]">
                 {description}
               </p>
             )}
@@ -95,14 +95,14 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-[var(--fg-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--fg)]"
+            className="-mt-0.5 rounded-[1px] p-1.5 text-[var(--ink-3)] transition-colors hover:bg-[var(--sheet-deep)] hover:text-[var(--ink)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        {children && <div className="px-5 py-4 text-sm text-[var(--fg)]">{children}</div>}
+        {children && <div className="px-5 py-4 text-[13px] text-[var(--ink)]">{children}</div>}
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-5 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--rule)] px-5 py-3">
             {footer}
           </div>
         )}
@@ -142,7 +142,7 @@ export function ConfirmDialog({
       description={description}
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button

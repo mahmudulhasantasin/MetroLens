@@ -1,7 +1,14 @@
 {
   "project_name": "MetroLens",
   "phase": "phase_1_1_technical_validation_complete",
-  "updated_at": "2026-12-04T00:54:00+06:00",
+  "updated_at": "2026-12-09T00:00:00+06:00",
+  "design_system": {
+    "name": "The Urban Record",
+    "authority": "DESIGN.md",
+    "sidecar": ".impeccable/design.json",
+    "product": "PRODUCT.md",
+    "tokens": "frontend/src/app/globals.css"
+  },
   "environment": {
     "os": "windows",
     "python": "3.14.4",

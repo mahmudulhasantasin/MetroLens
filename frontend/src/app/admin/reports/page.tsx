@@ -27,15 +27,10 @@ import {
 } from "@/components/StatusBadges";
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   ConfirmDialog,
   Dialog,
   EmptyState,
   FormField,
-  Input,
   PageHeader,
   ReportCardSkeleton,
   Select,
@@ -92,6 +87,10 @@ function actionIcon(st: ReportStatus) {
     default:
       return null;
   }
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <p className="dateline text-[var(--ink-3)]">{children}</p>;
 }
 
 function AdminReportsQueueContent() {
@@ -298,82 +297,103 @@ function AdminReportsQueueContent() {
         description="Inspect citizen evidence, enforce verified lifecycle transitions, and attach resolution proof."
       />
 
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative lg:col-span-2">
+      <div className="grid border border-[var(--rule)] bg-[var(--sheet)] sm:grid-cols-2 lg:grid-cols-5">
+        <div className="relative border-b border-[var(--rule)] sm:col-span-2 sm:border-r lg:border-b-0">
+          <label htmlFor="queue-search" className="sr-only">
+            Search moderation queue
+          </label>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]"
+            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-3)]"
             aria-hidden="true"
           />
-          <Input
+          <input
+            id="queue-search"
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search description, area, or notes..."
-            aria-label="Search moderation queue"
-            className="pl-9"
+            placeholder="Search description, area, or notes…"
+            className="h-11 w-full bg-transparent pr-3 pl-9 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]"
           />
         </div>
 
-        <Select
-          value={issueType}
-          onChange={(e) => {
-            setIssueType(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter queue by category"
-        >
-          <option value="">All Categories</option>
-          {ISSUE_CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.shortLabel}
-            </option>
-          ))}
-        </Select>
+        <div className="border-b border-[var(--rule)] lg:border-r lg:border-b-0">
+          <label htmlFor="queue-category" className="sr-only">
+            Filter queue by category
+          </label>
+          <Select
+            id="queue-category"
+            value={issueType}
+            onChange={(e) => {
+              setIssueType(e.target.value);
+              setPage(1);
+            }}
+            className="h-11 rounded-none border-0 bg-transparent px-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <option value="">All Categories</option>
+            {ISSUE_CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.shortLabel}
+              </option>
+            ))}
+          </Select>
+        </div>
 
-        <Select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter queue by status"
-        >
-          <option value="">All Statuses</option>
-          <option value="pending">Submitted</option>
-          <option value="under_review">Under Review</option>
-          <option value="verified">Verified</option>
-          <option value="in_progress">In Progress</option>
-          <option value="resolved">Resolved</option>
-          <option value="rejected">Rejected</option>
-        </Select>
+        <div className="border-b border-[var(--rule)] sm:border-r sm:border-b-0">
+          <label htmlFor="queue-status" className="sr-only">
+            Filter queue by status
+          </label>
+          <Select
+            id="queue-status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-11 rounded-none border-0 bg-transparent px-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <option value="">All Statuses</option>
+            <option value="pending">Submitted</option>
+            <option value="under_review">Under Review</option>
+            <option value="verified">Verified</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </Select>
+        </div>
 
-        <Select
-          value={severityFilter}
-          onChange={(e) => {
-            setSeverityFilter(e.target.value);
-            setPage(1);
-          }}
-          aria-label="Filter queue by severity"
-        >
-          <option value="">All Severities</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </Select>
+        <div>
+          <label htmlFor="queue-severity" className="sr-only">
+            Filter queue by severity
+          </label>
+          <Select
+            id="queue-severity"
+            value={severityFilter}
+            onChange={(e) => {
+              setSeverityFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-11 rounded-none border-0 bg-transparent px-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <option value="">All Severities</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </Select>
+        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+          className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-[var(--alert)] bg-[var(--alert-wash)] px-3.5 py-3"
         >
-          <span>{error}</span>
+          <span className="text-[12px] text-[var(--alert)]">{error}</span>
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
               setLoading(true);
-              setReloadTick((t) => t + 1);
+              setReloadTick((v) => v + 1);
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -383,89 +403,100 @@ function AdminReportsQueueContent() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className={cn("space-y-3 lg:col-span-5", selected ? "hidden lg:block" : "")}>
+        <div className={cn("lg:col-span-5", selected ? "hidden lg:block" : "")}>
+          <div className="flex items-center justify-between border-t-2 border-[var(--ink)] pt-2">
+            <SectionLabel>Queue · {total} filed</SectionLabel>
+            <SectionLabel>
+              Page {page}/{totalPages}
+            </SectionLabel>
+          </div>
+
           {loading ? (
-            <div className="space-y-3">
+            <div className="mt-2 space-y-2">
               <ReportCardSkeleton />
               <ReportCardSkeleton />
               <ReportCardSkeleton />
             </div>
           ) : reports.length === 0 ? (
-            <EmptyState
-              title="No reports match filters"
-              description="Adjust your search query or filters to view other submissions."
-              action={
-                statusFilter || issueType || severityFilter || searchQuery ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setStatusFilter("");
-                      setIssueType("");
-                      setSeverityFilter("");
-                      setSearchInput("");
-                      setSearchQuery("");
-                      setPage(1);
-                    }}
-                  >
-                    Clear Filters
-                  </Button>
-                ) : undefined
-              }
-            />
+            <div className="mt-2">
+              <EmptyState
+                title="No reports match filters"
+                description="Adjust your search query or filters to view other submissions."
+                action={
+                  statusFilter || issueType || severityFilter || searchQuery ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setStatusFilter("");
+                        setIssueType("");
+                        setSeverityFilter("");
+                        setSearchInput("");
+                        setSearchQuery("");
+                        setPage(1);
+                      }}
+                    >
+                      Clear Filters
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </div>
           ) : (
             <>
-              <div className="space-y-2.5">
-                {reports.map((r) => {
+              <ol className="mt-2 border-t border-[var(--rule)]">
+                {reports.map((r, i) => {
                   const isSelected = selected?.id === r.id;
                   return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => void openReport(r)}
-                      className={cn(
-                        "w-full rounded-xl border p-4 text-left transition-colors",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                        isSelected
-                          ? "border-[var(--accent)] bg-[var(--accent-subtle)]"
-                          : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)]/60"
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono-data text-xs font-semibold text-[var(--fg-muted)]">
-                          {formatTrackingId(r.id)}
-                        </span>
-                        <span className="font-mono-data text-xs text-[var(--fg-muted)]">
-                          {formatDateTime(r.created_at)}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <IssueTypeBadge issueType={r.issue_type} />
-                        <StatusBadge status={r.status} />
-                        <SeverityBadge severity={r.severity} source={r.severity_source} />
-                        {r.jurisdiction && <JurisdictionBadge jurisdiction={r.jurisdiction} />}
-                        {r.assigned_department && (
-                          <DepartmentBadge department={r.assigned_department} />
+                    <li key={r.id} className="border-b border-[var(--rule)]">
+                      <button
+                        type="button"
+                        onClick={() => void openReport(r)}
+                        className={cn(
+                          "w-full px-2 py-3 text-left transition-colors",
+                          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                          isSelected ? "bg-[var(--press-wash)]" : "hover:bg-[var(--sheet)]"
                         )}
-                      </div>
-                      <p className="mt-2 line-clamp-2 text-sm text-[var(--fg)]">{r.description}</p>
-                      <div className="mt-2 flex items-center justify-between text-xs text-[var(--fg-muted)]">
-                        <span>
-                          {r.ai_detected
-                            ? `AI (${Math.round((r.ai_confidence ?? 0) * 100)}%)`
-                            : "Manual"}
-                        </span>
-                        {r.area_name && <span className="truncate font-medium">{r.area_name}</span>}
-                      </div>
-                    </button>
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-baseline gap-2">
+                            <span className="font-mono text-[12px] text-[var(--press)] tabular-nums">
+                              {String((page - 1) * pageSize + i + 1).padStart(2, "0")}
+                            </span>
+                            <span className="font-mono text-[12px] tracking-[0.06em] text-[var(--ink-3)]">
+                              {formatTrackingId(r.id)}
+                            </span>
+                          </span>
+                          <span className="font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+                            {formatDateTime(r.created_at)}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <IssueTypeBadge issueType={r.issue_type} />
+                          <StatusBadge status={r.status} />
+                          <SeverityBadge severity={r.severity} source={r.severity_source} />
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-[var(--ink)]">
+                          {r.description}
+                        </p>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[12px] text-[var(--ink-3)]">
+                          <span>
+                            {r.ai_detected
+                              ? `AI ${Math.round((r.ai_confidence ?? 0) * 100)}%`
+                              : "Manual"}
+                          </span>
+                          {r.area_name && <span className="truncate font-medium">{r.area_name}</span>}
+                        </div>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
 
               {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs">
-                  <span className="text-[var(--fg-muted)]">
-                    Page <strong className="text-[var(--fg)]">{page}</strong> / {totalPages} ({total})
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
+                  <span className="font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+                    {total} records
                   </span>
                   <div className="flex gap-1.5">
                     <Button
@@ -495,40 +526,44 @@ function AdminReportsQueueContent() {
 
         <div className="lg:col-span-7">
           {!selected ? (
-            <Card>
-              <CardContent className="py-16 text-center text-sm text-[var(--fg-muted)]">
-                Select a report from the queue to inspect evidence, review lifecycle history, and take moderation action.
-              </CardContent>
-            </Card>
+            <div className="flex min-h-[18rem] items-center justify-center border border-dashed border-[var(--rule-2)] bg-[var(--sheet)] px-6 py-10">
+              <p className="max-w-[42ch] text-center text-[12.5px] leading-relaxed text-[var(--ink-3)]">
+                Select a report from the queue to inspect evidence, review lifecycle history, and take
+                moderation action.
+              </p>
+            </div>
           ) : (
-            <Card>
-              <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-4">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] lg:hidden"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Back to Queue
-                  </button>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle className="font-mono-data">{formatTrackingId(selected.id)}</CardTitle>
-                    <IssueTypeBadge issueType={selected.issue_type} />
-                    <StatusBadge status={selected.status} />
-                    <SeverityBadge severity={selected.severity} source={selected.severity_source} />
-                    {selected.jurisdiction && (
-                      <JurisdictionBadge jurisdiction={selected.jurisdiction} />
-                    )}
-                    {selected.assigned_department && (
-                      <DepartmentBadge department={selected.assigned_department} />
-                    )}
-                  </div>
+            <article className="border border-[var(--rule-ink)] bg-[var(--sheet)]">
+              <div className="border-b-2 border-[var(--ink)] px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="mb-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--press)] lg:hidden"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Back to queue
+                </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[12px] font-semibold tracking-[0.06em] text-[var(--ink)]">
+                    {formatTrackingId(selected.id)}
+                  </span>
+                  <span className="dateline text-[var(--ink-3)]">
+                    {detailLoading ? "Refreshing…" : "Evidence file"}
+                  </span>
                 </div>
-              </CardHeader>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <IssueTypeBadge issueType={selected.issue_type} />
+                  <StatusBadge status={selected.status} />
+                  <SeverityBadge severity={selected.severity} source={selected.severity_source} />
+                  {selected.jurisdiction && <JurisdictionBadge jurisdiction={selected.jurisdiction} />}
+                  {selected.assigned_department && (
+                    <DepartmentBadge department={selected.assigned_department} />
+                  )}
+                </div>
+              </div>
 
-              <CardContent className="space-y-6">
-                {detailLoading && <Skeleton className="h-6 w-48" />}
+              <div className="space-y-6 px-4 py-4">
+                {detailLoading && <Skeleton className="h-5 w-48" />}
 
                 {selected.image_url && (
                   <BboxOverlay
@@ -538,51 +573,64 @@ function AdminReportsQueueContent() {
                   />
                 )}
 
-                <div className="space-y-3 text-sm">
-                  <p className="whitespace-pre-wrap text-[var(--fg)]">{selected.description}</p>
-                  <dl className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 text-xs sm:grid-cols-2">
-                    <div>
-                      <dt className="text-[var(--fg-muted)]">Coordinates</dt>
-                      <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                        {selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)} ({selected.location_source.toUpperCase()})
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--fg-muted)]">Area / Landmark</dt>
-                      <dd className="mt-0.5 font-medium text-[var(--fg)]">
-                        {selected.area_name || "Not specified"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--fg-muted)]">AI Confirmation</dt>
-                      <dd className="mt-0.5 font-medium text-[var(--fg)]">
-                        {selected.user_confirmed_ai === null
-                          ? "N/A (Manual)"
-                          : selected.user_confirmed_ai
-                            ? "Confirmed by citizen"
-                            : "Rejected by citizen"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--fg-muted)]">Submitted</dt>
-                      <dd className="mt-0.5 font-mono-data font-medium text-[var(--fg)]">
-                        {formatDateTime(selected.created_at)}
-                      </dd>
-                    </div>
+                <div>
+                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--ink)]">
+                    {selected.description}
+                  </p>
+                  <dl className="mt-3 grid gap-x-5 gap-y-2 border-y border-[var(--rule)] py-2.5 text-[12px] sm:grid-cols-2">
+                    {[
+                      {
+                        label: "Coordinates",
+                        value: `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(
+                          5
+                        )} (${selected.location_source.toUpperCase()})`,
+                        mono: true,
+                      },
+                      {
+                        label: "Area / landmark",
+                        value: selected.area_name || "Not specified",
+                      },
+                      {
+                        label: "AI confirmation",
+                        value:
+                          selected.user_confirmed_ai === null
+                            ? "N/A (manual)"
+                            : selected.user_confirmed_ai
+                              ? "Confirmed by citizen"
+                              : "Rejected by citizen",
+                      },
+                      {
+                        label: "Submitted",
+                        value: formatDateTime(selected.created_at),
+                        mono: true,
+                      },
+                    ].map((row) => (
+                      <div key={row.label}>
+                        <dt className="text-[var(--ink-3)]">{row.label}</dt>
+                        <dd
+                          className={cn(
+                            "mt-0.5 font-medium text-[var(--ink)]",
+                            row.mono && "font-mono text-[12px] tabular-nums"
+                          )}
+                        >
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
                 </div>
 
                 {nextActions.length > 0 && (
-                  <div className="space-y-2 border-t border-[var(--border)] pt-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                      Lifecycle Actions
-                    </p>
-                    <div className="flex flex-wrap gap-2">
+                  <section>
+                    <SectionLabel>Lifecycle actions</SectionLabel>
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {nextActions.map((act) => (
                         <Button
                           key={act.status}
                           size="sm"
-                          variant={act.destructive ? "danger" : act.status === "verified" ? "primary" : "outline"}
+                          variant={
+                            act.destructive ? "danger" : act.status === "verified" ? "primary" : "outline"
+                          }
                           disabled={saving}
                           onClick={() => {
                             if (act.status === "rejected") {
@@ -598,15 +646,13 @@ function AdminReportsQueueContent() {
                         </Button>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
 
-                <form onSubmit={handleSaveMetadata} className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                    Severity Verification &amp; Internal Notes
-                  </p>
+                <form onSubmit={handleSaveMetadata} className="space-y-3 border-t border-[var(--rule)] pt-4">
+                  <SectionLabel>Severity verification &amp; internal notes</SectionLabel>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField id="admin-severity" label="Admin Severity">
+                    <FormField id="admin-severity" label="Admin severity">
                       <Select
                         id="admin-severity"
                         value={overrideSeverity}
@@ -618,28 +664,28 @@ function AdminReportsQueueContent() {
                       </Select>
                     </FormField>
                   </div>
-                  <FormField id="admin-notes" label="Moderator Notes">
+                  <FormField id="admin-notes" label="Moderator notes">
                     <Textarea
                       id="admin-notes"
                       rows={2}
                       value={adminNotes}
                       onChange={(e) => setAdminNotes(e.target.value)}
-                      placeholder="Verification decision or triage notes..."
+                      placeholder="Verification decision or triage notes…"
                     />
                   </FormField>
                   <Button type="submit" variant="outline" size="sm" loading={saving}>
-                    Save Notes &amp; Severity
+                    Save notes &amp; severity
                   </Button>
                 </form>
 
                 {(selected.resolution_image_url || selected.resolution_notes) && (
-                  <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/80 dark:bg-emerald-950/40">
+                  <section className="border border-[var(--verified)]/40 bg-[var(--verified-wash)]/50 p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
-                        Attached Resolution Evidence
-                      </p>
+                      <span className="dateline text-[var(--verified)]">
+                        Attached resolution evidence
+                      </span>
                       {selected.resolved_at && (
-                        <span className="font-mono-data text-xs text-emerald-800 dark:text-emerald-300">
+                        <span className="font-mono text-[12px] text-[var(--verified)] tabular-nums">
                           {formatDateTime(selected.resolved_at)}
                         </span>
                       )}
@@ -649,28 +695,30 @@ function AdminReportsQueueContent() {
                       <img
                         src={selected.resolution_image_url}
                         alt="Attached resolution evidence"
-                        className="max-h-56 w-full rounded-lg border border-emerald-200 bg-slate-950 object-contain dark:border-emerald-800"
+                        className="mt-2 max-h-56 w-full border border-[var(--rule-2)] bg-[#0b0b08] object-contain"
                       />
                     )}
                     {selected.resolution_notes && (
-                      <p className="text-sm text-emerald-950 dark:text-emerald-100">
+                      <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink)]">
                         {selected.resolution_notes}
                       </p>
                     )}
-                  </div>
+                  </section>
                 )}
 
                 {canAttachEvidence && (
-                  <form onSubmit={handleUploadEvidence} className="space-y-3 border-t border-[var(--border)] pt-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                      Attach Resolution Evidence
-                    </p>
+                  <form onSubmit={handleUploadEvidence} className="space-y-3 border-t border-[var(--rule)] pt-4">
+                    <SectionLabel>Attach resolution evidence</SectionLabel>
                     <label
                       htmlFor="resolution-photo"
-                      className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 py-3 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+                      className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[var(--rule-2)] bg-[var(--paper)] px-4 py-3 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                     >
-                      <Upload className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                      <span>{evidenceFile ? evidenceFile.name : "Choose resolution photo (JPEG, PNG, WebP <= 5 MB)"}</span>
+                      <Upload className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
+                      <span>
+                        {evidenceFile
+                          ? evidenceFile.name
+                          : "Choose resolution photo (JPEG, PNG, WebP ≤ 5 MB)"}
+                      </span>
                       <input
                         id="resolution-photo"
                         type="file"
@@ -679,7 +727,7 @@ function AdminReportsQueueContent() {
                         onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)}
                       />
                     </label>
-                    <FormField id="resolution-notes" label="Resolution Description" required>
+                    <FormField id="resolution-notes" label="Resolution description" required>
                       <Textarea
                         id="resolution-notes"
                         rows={2}
@@ -687,32 +735,32 @@ function AdminReportsQueueContent() {
                         maxLength={2000}
                         value={evidenceNotes}
                         onChange={(e) => setEvidenceNotes(e.target.value)}
-                        placeholder="Describe repair completed or verification outcome..."
+                        placeholder="Describe repair completed or verification outcome…"
                       />
                     </FormField>
-                    <label className="flex items-center gap-2 text-xs font-medium text-[var(--fg)]">
+                    <label className="flex items-center gap-2 text-[12px] font-medium text-[var(--ink)]">
                       <input
                         type="checkbox"
                         checked={markResolved}
                         onChange={(e) => setMarkResolved(e.target.checked)}
-                        className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                        className="h-3.5 w-3.5 border-[var(--rule-2)] accent-[var(--press)]"
                       />
                       Transition report status to Resolved on upload
                     </label>
                     <Button type="submit" size="sm" loading={uploadingEvidence}>
-                      Upload Resolution Evidence
+                      Upload resolution evidence
                     </Button>
                   </form>
                 )}
 
-                <div className="border-t border-[var(--border)] pt-4">
-                  <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                    Status Audit History
-                  </p>
-                  <ReportTimeline report={selected} />
-                </div>
-              </CardContent>
-            </Card>
+                <section className="border-t border-[var(--rule)] pt-4">
+                  <SectionLabel>Status audit history</SectionLabel>
+                  <div className="mt-3">
+                    <ReportTimeline report={selected} />
+                  </div>
+                </section>
+              </div>
+            </article>
           )}
         </div>
       </div>
@@ -764,7 +812,7 @@ function AdminReportsQueueContent() {
             maxLength={2000}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="e.g., Duplicate blurry upload without visible road context..."
+            placeholder="e.g., Duplicate blurry upload without visible road context…"
           />
         </FormField>
       </Dialog>

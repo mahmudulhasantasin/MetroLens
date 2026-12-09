@@ -10,10 +10,6 @@ import {
   AuthGate,
   Button,
   buttonClasses,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   EmptyState,
   PageHeader,
   ReportCardSkeleton,
@@ -21,7 +17,7 @@ import {
 } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import type { MyReportsResponse, PublicReportItem } from "@/lib/types";
-import { formatDateTime, formatTrackingId } from "@/lib/utils";
+import { cn, formatDateTime, formatTrackingId } from "@/lib/utils";
 
 function DashboardContent() {
   const { token, profile } = useAuth();
@@ -91,15 +87,44 @@ function DashboardContent() {
   const activeVerified = (summary?.verified ?? 0) + (summary?.in_progress ?? 0);
   const total = summary?.total ?? 0;
 
+  const figures = [
+    {
+      label: t.dashboard.totalSubmitted,
+      value: total,
+      note: t.dashboard.totalSubmittedHint,
+      tone: "ink" as const,
+    },
+    {
+      label: t.dashboard.pendingReview,
+      value: (summary?.pending ?? 0) + (summary?.under_review ?? 0),
+      note: `${summary?.pending ?? 0} ${t.dashboard.submittedCountSuffix} · ${
+        summary?.under_review ?? 0
+      } ${t.dashboard.underReviewCountSuffix}`,
+      tone: "active" as const,
+    },
+    {
+      label: t.dashboard.verifiedActive,
+      value: activeVerified,
+      note: t.dashboard.verifiedActiveHint,
+      tone: "press" as const,
+    },
+    {
+      label: t.dashboard.resolvedLabel,
+      value: summary?.resolved ?? 0,
+      note: t.dashboard.resolvedHint,
+      tone: "verified" as const,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title={`${t.dashboard.welcome}${profile?.full_name ? `, ${profile.full_name}` : ""}`}
         description={t.dashboard.subtitle}
         actions={
           <>
             <Link href="/map" className={buttonClasses("outline", "md")}>
-              <MapPin className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <MapPin className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
               {t.nav.publicMap}
             </Link>
             <Link href="/report/new" className={buttonClasses("primary", "md")}>
@@ -113,121 +138,114 @@ function DashboardContent() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+          className="border-l-2 border-[var(--alert)] bg-[var(--alert-wash)] px-3.5 py-3 text-[12.5px] text-[var(--alert)]"
         >
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-px border-y-2 border-[var(--ink)] bg-[var(--rule)] sm:grid-cols-2 lg:grid-cols-4">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.totalSubmitted}</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--fg)]">{total}</p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.totalSubmittedHint}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.pendingReview}</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-400">
-                {(summary?.pending ?? 0) + (summary?.under_review ?? 0)}
+        <section aria-label={t.dashboard.statusOverviewTitle} className="grid border-y-2 border-[var(--ink)] bg-[var(--sheet)] sm:grid-cols-2 lg:grid-cols-4">
+          {figures.map((item, i) => (
+            <div
+              key={item.label}
+              className={cn(
+                "border-b border-[var(--rule)] px-4 py-5 sm:px-5 lg:border-b-0",
+                i > 0 && "sm:border-l lg:border-l",
+                i === 1 && "sm:border-l-0 lg:border-l",
+                i === 2 && "sm:border-b-0"
+              )}
+            >
+              <p className="dateline text-[var(--ink-3)]">{item.label}</p>
+              <p
+                className={cn(
+                  "display mt-2 text-[clamp(2rem,3.4vw,2.6rem)] tabular-nums",
+                  item.tone === "ink" && "text-[var(--ink)]",
+                  item.tone === "active" && "text-[var(--active)]",
+                  item.tone === "press" && "text-[var(--press)]",
+                  item.tone === "verified" && "text-[var(--verified)]"
+                )}
+              >
+                {item.value.toLocaleString()}
               </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                {summary?.pending ?? 0} {t.dashboard.submittedCountSuffix} &middot; {summary?.under_review ?? 0} {t.dashboard.underReviewCountSuffix}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.verifiedActive}</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--accent)]">{activeVerified}</p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.verifiedActiveHint}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">{t.dashboard.resolvedLabel}</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                {summary?.resolved ?? 0}
-              </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">{t.dashboard.resolvedHint}</p>
-            </CardContent>
-          </Card>
-        </div>
+              <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-3)]">{item.note}</p>
+            </div>
+          ))}
+        </section>
       )}
 
       {!loading && summary && total > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.dashboard.statusOverviewTitle}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]" aria-label={t.dashboard.statusBarAriaLabel}>
-              {summary.pending > 0 && (
-                <div
-                  style={{ width: `${(summary.pending / total) * 100}%` }}
-                  className="bg-amber-500"
-                  title={`${t.statuses.submitted}: ${summary.pending}`}
-                />
-              )}
-              {summary.under_review > 0 && (
-                <div
-                  style={{ width: `${(summary.under_review / total) * 100}%` }}
-                  className="bg-sky-500"
-                  title={`${t.statuses.under_review}: ${summary.under_review}`}
-                />
-              )}
-              {activeVerified > 0 && (
-                <div
-                  style={{ width: `${(activeVerified / total) * 100}%` }}
-                  className="bg-teal-600"
-                  title={`${t.dashboard.verifiedActive}: ${activeVerified}`}
-                />
-              )}
-              {summary.resolved > 0 && (
-                <div
-                  style={{ width: `${(summary.resolved / total) * 100}%` }}
-                  className="bg-emerald-600"
-                  title={`${t.statuses.resolved}: ${summary.resolved}`}
-                />
-              )}
-              {summary.rejected > 0 && (
-                <div
-                  style={{ width: `${(summary.rejected / total) * 100}%` }}
-                  className="bg-rose-500"
-                  title={`${t.statuses.rejected}: ${summary.rejected}`}
-                />
-              )}
+        <section aria-labelledby="status-overview-heading" className="border border-[var(--rule)] bg-[var(--sheet)]">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--rule)] px-4 py-2.5">
+            <h2 id="status-overview-heading" className="title-sm text-[14px] text-[var(--ink)]">
+              {t.dashboard.statusOverviewTitle}
+            </h2>
+            <span className="dateline text-[var(--ink-3)]">{total} filed</span>
+          </div>
+          <div className="px-4 py-4">
+            <div
+              className="flex h-2.5 w-full overflow-hidden bg-[var(--sheet-deep)]"
+              aria-label={t.dashboard.statusBarAriaLabel}
+            >
+              {[
+                { count: summary.pending, color: "var(--active)", label: t.statuses.submitted },
+                { count: summary.under_review, color: "var(--review)", label: t.statuses.under_review },
+                { count: activeVerified, color: "var(--press)", label: t.dashboard.verifiedActive },
+                { count: summary.resolved, color: "var(--verified)", label: t.statuses.resolved },
+                { count: summary.rejected, color: "var(--rule-2)", label: t.statuses.rejected },
+              ]
+                .filter((seg) => seg.count > 0)
+                .map((seg) => (
+                  <div
+                    key={seg.label}
+                    style={{ width: `${(seg.count / total) * 100}%`, backgroundColor: seg.color }}
+                    title={`${seg.label}: ${seg.count}`}
+                  />
+                ))}
             </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--fg-muted)]">
-              <span>{t.statuses.submitted}: <strong className="text-[var(--fg)]">{summary.pending}</strong></span>
-              <span>{t.statuses.under_review}: <strong className="text-[var(--fg)]">{summary.under_review}</strong></span>
-              <span>{t.dashboard.verifiedActive}: <strong className="text-[var(--fg)]">{activeVerified}</strong></span>
-              <span>{t.statuses.resolved}: <strong className="text-[var(--fg)]">{summary.resolved}</strong></span>
-              <span>{t.statuses.rejected}: <strong className="text-[var(--fg)]">{summary.rejected}</strong></span>
-            </div>
-          </CardContent>
-        </Card>
+
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-5">
+              {[
+                { count: summary.pending, label: t.statuses.submitted },
+                { count: summary.under_review, label: t.statuses.under_review },
+                { count: activeVerified, label: t.dashboard.verifiedActive },
+                { count: summary.resolved, label: t.statuses.resolved },
+                { count: summary.rejected, label: t.statuses.rejected },
+              ].map((seg) => (
+                <div key={seg.label} className="flex items-baseline justify-between gap-2 border-t border-[var(--rule)] pt-1.5">
+                  <dt className="text-[12px] text-[var(--ink-3)]">{seg.label}</dt>
+                  <dd className="font-mono text-[12px] font-semibold text-[var(--ink)] tabular-nums">
+                    {seg.count}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>{t.dashboard.recentReports}</CardTitle>
-            <Link href="/reports" className="text-sm font-semibold text-[var(--accent)] hover:underline">
+      <div className="grid gap-8 lg:grid-cols-3">
+        <section aria-labelledby="recent-heading" className="lg:col-span-2">
+          <div className="flex items-end justify-between gap-3 border-t-2 border-[var(--ink)] pt-3">
+            <h2 id="recent-heading" className="title-sm text-[17px] text-[var(--ink)]">
+              {t.dashboard.recentReports}
+            </h2>
+            <Link
+              href="/reports"
+              className="text-[12px] font-bold tracking-[0.04em] text-[var(--press)] uppercase underline decoration-1 underline-offset-4 hover:text-[var(--press-deep)]"
+            >
               {t.dashboard.viewAll}
             </Link>
-          </CardHeader>
-          <CardContent>
+          </div>
+
+          <div className="mt-3">
             {loading ? (
               <div className="space-y-3">
                 <ReportCardSkeleton />
@@ -244,51 +262,54 @@ function DashboardContent() {
                 }
               />
             ) : (
-              <div className="divide-y divide-[var(--border)]">
-                {data.items.slice(0, 5).map((r) => (
-                  <Link
-                    key={r.id}
-                    href={`/reports/${r.id}`}
-                    className="flex flex-col gap-2 py-3.5 transition-colors hover:bg-[var(--surface-subtle)]/60 sm:flex-row sm:items-center sm:justify-between sm:px-2 sm:rounded-lg"
-                  >
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-data text-xs font-semibold text-[var(--fg-muted)]">
+              <ol className="border-t border-[var(--rule)]">
+                {data.items.slice(0, 5).map((r, i) => (
+                  <li key={r.id} className="border-b border-[var(--rule)]">
+                    <Link
+                      href={`/reports/${r.id}`}
+                      className="group grid grid-cols-[auto_1fr] items-start gap-x-3 py-3 transition-colors hover:bg-[var(--sheet)] sm:grid-cols-[auto_1fr_auto] sm:px-2"
+                    >
+                      <span className="mt-0.5 font-mono text-[12px] text-[var(--ink-3)] tabular-nums">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="font-mono text-[12px] tracking-[0.06em] text-[var(--press)]">
                           {formatTrackingId(r.id)}
                         </span>
-                        <IssueTypeBadge issueType={r.issue_type} />
-                        <StatusBadge status={r.status} />
-                        <SeverityBadge severity={r.severity} source={r.severity_source} />
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <IssueTypeBadge issueType={r.issue_type} />
+                          <StatusBadge status={r.status} />
+                          <SeverityBadge severity={r.severity} source={r.severity_source} />
+                        </div>
+                        <p className="mt-1.5 line-clamp-1 text-[13px] text-[var(--ink)]">
+                          {r.description}
+                        </p>
                       </div>
-                      <p className="line-clamp-1 text-sm text-[var(--fg)]">{r.description}</p>
-                    </div>
-                    <span className="shrink-0 font-mono-data text-xs text-[var(--fg-muted)]">
-                      {formatDateTime(r.created_at)}
-                    </span>
-                  </Link>
+                      <span className="col-start-2 mt-1 self-start font-mono text-[12px] text-[var(--ink-3)] tabular-nums sm:col-start-3 sm:mt-0.5">
+                        {formatDateTime(r.created_at)}
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ol>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.dashboard.nearbyTitle}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+        <section aria-labelledby="nearby-heading" className="lg:border-l lg:border-[var(--rule)] lg:pl-8">
+          <div className="border-t-2 border-[var(--ink)] pt-3">
+            <h2 id="nearby-heading" className="title-sm text-[15px] text-[var(--ink)]">
+              {t.dashboard.nearbyTitle}
+            </h2>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
               {t.dashboard.nearbyPrivacyHint}
             </p>
+          </div>
 
+          <div className="mt-4 space-y-4">
             {nearbyState === "idle" && (
-              <Button
-                variant="outline"
-                size="md"
-                className="w-full"
-                onClick={loadNearbyIssues}
-              >
-                <Navigation className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              <Button variant="outline" size="md" className="w-full" onClick={loadNearbyIssues}>
+                <Navigation className="h-4 w-4 text-[var(--press)]" aria-hidden="true" />
                 {t.dashboard.nearbyButton}
               </Button>
             )}
@@ -301,7 +322,7 @@ function DashboardContent() {
 
             {(nearbyState === "denied" || nearbyState === "error") && (
               <div className="space-y-3">
-                <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
+                <p className="border-l-2 border-[var(--active)] bg-[var(--active-wash)] p-3 text-[12px] leading-relaxed text-[var(--active)]">
                   {nearbyMessage}
                 </p>
                 <Button variant="outline" size="sm" onClick={loadNearbyIssues}>
@@ -313,37 +334,42 @@ function DashboardContent() {
             {nearbyState === "loaded" && (
               <div className="space-y-3">
                 {nearbyItems.length === 0 ? (
-                  <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-center text-xs text-[var(--fg-muted)]">
-                    <Compass className="mx-auto mb-1.5 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+                  <div className="border border-dashed border-[var(--rule-2)] p-4 text-center text-[12px] text-[var(--ink-3)]">
+                    <Compass className="mx-auto mb-1.5 h-5 w-5 text-[var(--press)]" aria-hidden="true" />
                     {t.dashboard.nearbyEmpty}
                   </div>
                 ) : (
-                  <ul className="divide-y divide-[var(--border)]">
+                  <ul className="border-t border-[var(--rule)]">
                     {nearbyItems.map((item) => (
-                      <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                      <li key={item.id} className="border-b border-[var(--rule)] py-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <IssueTypeBadge issueType={item.issue_type} />
                           {item.distance_km !== null && item.distance_km !== undefined && (
-                            <span className="font-mono-data text-xs font-semibold text-[var(--accent)]">
+                            <span className="font-mono text-[12px] font-semibold text-[var(--press)] tabular-nums">
                               {item.distance_km} {t.dashboard.kmAway}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs text-[var(--fg)]">{item.description}</p>
+                        <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[var(--ink)]">
+                          {item.description}
+                        </p>
                         {item.area_name && (
-                          <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">{item.area_name}</p>
+                          <p className="mt-0.5 text-[12px] text-[var(--ink-3)]">{item.area_name}</p>
                         )}
                       </li>
                     ))}
                   </ul>
                 )}
-                <Link href="/map" className={buttonClasses("ghost", "sm", "w-full")}>
+                <Link
+                  href="/map"
+                  className="inline-flex w-full items-center justify-center border border-[var(--ink)] px-3 py-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                >
                   {t.dashboard.openFullMap}
                 </Link>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </div>
   );
