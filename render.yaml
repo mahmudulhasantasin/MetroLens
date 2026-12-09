@@ -19,6 +19,12 @@ services:
         value: "1"
       - key: MAX_UPLOAD_SIZE_MB
         value: "5"
+      - key: DETECTION_PROVIDER
+        value: llm_with_onnx_fallback
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: MODEL_NAME
         value: yolov8s-pothole
       - key: MODEL_VERSION

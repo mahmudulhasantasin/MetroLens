@@ -27,11 +27,18 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
     init_db(settings.database_url)
-    try:
-        get_detector().load()
-    except Exception:
-        # Keep app alive so /ready reports model_loaded=false clearly if model file is missing.
-        logger.exception("Failed to preload ONNX detection model during startup")
+    if settings.detection_provider != "onnx" and settings.gemini_api_key.strip():
+        logger.info(
+            "Vision LLM provider configured (%s, model=%s)",
+            settings.detection_provider,
+            settings.gemini_model,
+        )
+    if settings.detection_provider != "llm":
+        try:
+            get_detector().load()
+        except Exception:
+            # Keep app alive so /ready reports model_loaded=false if neither LLM nor ONNX is ready.
+            logger.exception("Failed to preload ONNX detection model during startup")
     yield
 
 

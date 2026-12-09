@@ -1082,3 +1082,62 @@ def test_production_disables_openapi_docs(monkeypatch: pytest.MonkeyPatch) -> No
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
     get_settings.cache_clear()
+
+
+def test_multi_category_vision_screening_and_report_provenance(api_ctx: ApiTestContext) -> None:
+    img = _jpeg_bytes()
+
+    # Screen a non-pothole category via /api/v1/detection/screen and attach log to report
+    screen_res = api_ctx.client.post(
+        "/api/v1/detection/screen",
+        files={"file": ("flood.jpg", img, "image/jpeg")},
+        data={"issue_type": "waterlogging"},
+    )
+    assert screen_res.status_code == 200
+    log_id = screen_res.json()["detection_log_id"]
+
+    rep = api_ctx.client.post(
+        "/api/v1/reports",
+        files={"file": ("flood.jpg", img, "image/jpeg")},
+        data={
+            "issue_type": "waterlogging",
+            "description": "Severe stormwater pooling across two lanes.",
+            "latitude": "23.78",
+            "longitude": "90.40",
+            "location_source": "manual",
+            "severity": "low",
+            "severity_source": "heuristic_bbox",
+            "detection_log_id": log_id,
+            "user_confirmed_ai": "true",
+        },
+    )
+    assert rep.status_code == 201
+    assert rep.json()["issue_type"] == "waterlogging"
+    assert rep.json()["ai_detected"] is True
+    assert rep.json()["severity"] == "high"
+    assert rep.json()["severity_source"] == "heuristic_bbox"
+    assert rep.json()["jurisdiction"]["code"] in ("dncc", "dscc", "unknown")
+    assert rep.json()["assigned_department"]["label_en"] == "Drainage & Waterlogging"
+    assert rep.json()["assigned_department"]["source"] == "rule_based"
+
+
+def test_public_config_endpoint_reflects_ai_screening_flag(
+    api_ctx: ApiTestContext,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("DETECTION_PROVIDER", "onnx")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    res_off = api_ctx.client.get("/api/v1/config")
+    assert res_off.status_code == 200
+    assert res_off.json() == {"ai_screening_enabled": False}
+
+    monkeypatch.setenv("DETECTION_PROVIDER", "llm_with_onnx_fallback")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-value")
+    get_settings.cache_clear()
+    res_on = api_ctx.client.get("/api/v1/config")
+    assert res_on.status_code == 200
+    assert res_on.json() == {"ai_screening_enabled": True}
+    get_settings.cache_clear()

@@ -10,15 +10,18 @@ import pytest
 from fastapi import UploadFile
 from PIL import Image, ImageOps
 
+from app.core.config import Settings
 from app.core.errors import AppError
 from app.schemas.detection import BoundingBox, DetectionItem
 from app.services.detection import (
+    PotholeDetector,
     compute_heuristic_severity,
     postprocess_yolov8,
     preprocess_yolov8,
     validate_model_contract,
 )
 from app.services.image_validator import read_and_validate_image
+from app.services.vision_llm import parse_gemini_vision_payload
 
 
 def _make_image_bytes(fmt: str = "JPEG", size: tuple[int, int] = (320, 240)) -> bytes:
@@ -132,3 +135,61 @@ def test_validate_model_contract_rejects_out_of_range_class_id() -> None:
         validate_model_contract(single_class_out, target_class_id=3)
     with pytest.raises(ValueError, match="non-negative"):
         validate_model_contract(single_class_out, target_class_id=-1)
+
+
+def test_parse_gemini_vision_payload_converts_normalized_boxes() -> None:
+    payload = """{
+      "hazard_present": true,
+      "detected_issue_type": "waterlogging",
+      "summary": "Standing rainwater covering the right lane.",
+      "detections": [
+        {"label": "waterlogging", "confidence": 0.91, "box_2d": [500, 100, 900, 800]}
+      ]
+    }"""
+    dets, suggested, summary = parse_gemini_vision_payload(
+        payload,
+        orig_w=1000,
+        orig_h=500,
+        expected_issue_type="waterlogging",
+    )
+    assert suggested == "waterlogging"
+    assert summary == "Standing rainwater covering the right lane."
+    assert len(dets) == 1
+    assert dets[0].class_name == "waterlogging"
+    assert (dets[0].bbox.x1, dets[0].bbox.y1, dets[0].bbox.x2, dets[0].bbox.y2) == (100, 250, 800, 450)
+
+
+def test_detector_falls_back_to_onnx_when_llm_fails_on_pothole(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(
+        detection_provider="llm_with_onnx_fallback",
+        gemini_api_key="fake-test-key",
+    )
+    detector = PotholeDetector(settings)
+
+    async def _fail_llm(**_kwargs):
+        raise AppError("VISION_LLM_RATE_LIMITED", "Rate limited", 429)
+
+    monkeypatch.setattr("app.services.vision_llm.screen_image_with_gemini", _fail_llm)
+    monkeypatch.setattr(
+        detector,
+        "_run_sync",
+        lambda _img: type(
+            "R",
+            (),
+            {
+                "detections": [
+                    DetectionItem(class_name="pothole", confidence=0.77, bbox=BoundingBox(x1=10, y1=10, x2=100, y2=100))
+                ],
+                "inference_time_ms": 15,
+                "heuristic_severity": "medium",
+                "provider": "onnx",
+                "model_name": "yolov8s-pothole",
+                "model_version": "peterhdd/pothole-detection-yolov8@best.onnx",
+                "suggested_issue_type": "pothole",
+                "advisory_summary": None,
+            },
+        )(),
+    )
+    res = asyncio.run(detector.detect_hazard(Image.new("RGB", (320, 240)), issue_type="pothole"))
+    assert res.provider == "onnx"
+    assert len(res.detections) == 1

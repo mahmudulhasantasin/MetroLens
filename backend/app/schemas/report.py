@@ -41,6 +41,19 @@ class PriorityInfo(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
 
+class JurisdictionInfo(BaseModel):
+    code: Literal["dncc", "dscc", "unknown"]
+    label_en: str
+    label_bn: str
+
+
+class DepartmentInfo(BaseModel):
+    code: str
+    label_en: str
+    label_bn: str
+    source: Literal["rule_based"] = "rule_based"
+
+
 class StatusHistoryItem(BaseModel):
     id: uuid.UUID
     previous_status: str
@@ -89,6 +102,8 @@ class ReportDetail(BaseModel):
     verification_count: int = 0
     viewer_verified: bool = False
     priority: PriorityInfo | None = None
+    jurisdiction: JurisdictionInfo | None = None
+    assigned_department: DepartmentInfo | None = None
     status_history: list[StatusHistoryItem] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
@@ -130,6 +145,8 @@ class PublicReportItem(BaseModel):
     verification_count: int = 0
     viewer_verified: bool = False
     priority: PriorityInfo | None = None
+    jurisdiction: JurisdictionInfo | None = None
+    assigned_department: DepartmentInfo | None = None
     created_at: datetime
     updated_at: datetime
 

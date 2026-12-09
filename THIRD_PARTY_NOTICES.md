@@ -22,3 +22,9 @@ MetroLens source code is licensed under the **GNU Affero General Public License 
 - **Map Data**: © OpenStreetMap contributors (`Open Database License 1.0` / `ODbL`).
 - **Map Rendering**: Leaflet (`BSD-2-Clause`).
 - **Runtime Libraries**: FastAPI (`MIT`), Pydantic (`MIT`), SQLAlchemy (`MIT`), ONNX Runtime (`MIT`), Pillow (`HPND`), NumPy (`BSD-3-Clause`), OpenCV (`Apache-2.0`), Next.js (`MIT`), shadcn/ui (`MIT`).
+
+## 4. Administrative Boundary Data
+- **OCHA COD-AB (Bangladesh Administrative Boundaries)**:
+  - Source: [`cod-ab-bgd`](https://data.humdata.org/dataset/cod-ab-bgd) (`bgd_admin_boundaries.geojson.zip`, resource `6f9c8c5c-3388-4813-8b0f-7b53b6f687ad`, dated 2025-12-08).
+  - License: Creative Commons Attribution (`CC BY`).
+  - Usage: Baked subset (`backend/app/data/dhaka_city_corporations.json`) containing Dhaka North City Corporation (`BGD.003.001.007`) and Dhaka South City Corporation (`BGD.003.001.006`) boundaries for deterministic point-in-polygon jurisdiction labeling.

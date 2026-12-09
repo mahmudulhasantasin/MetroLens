@@ -1,4 +1,4 @@
-import type { IssueType, ReportStatus, SeverityLevel, SeveritySource } from "./types";
+import type { IssueType, JurisdictionCode, ReportStatus, SeverityLevel, SeveritySource } from "./types";
 
 export interface IssueCategoryMeta {
   value: IssueType;
@@ -23,7 +23,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Waterlogging",
     shortLabel: "Waterlogging",
     description: "Standing stormwater, blocked drains, or flooded roadway sections.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#0284c7",
   },
   {
@@ -31,7 +31,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Garbage / Waste",
     shortLabel: "Garbage",
     description: "Uncollected roadside waste piles, illegal dumping, or overflowing bins.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#d97706",
   },
   {
@@ -39,7 +39,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Broken Streetlight",
     shortLabel: "Streetlight",
     description: "Unlit, flickering, or physically damaged public street lamps.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#ca8a04",
   },
   {
@@ -47,7 +47,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Damaged Sidewalk",
     shortLabel: "Sidewalk",
     description: "Cracked pavement slabs, open utility pits, or obstructed footpaths.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#4f46e5",
   },
   {
@@ -55,7 +55,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Road Sign Damage",
     shortLabel: "Road Sign",
     description: "Bent, missing, obscured, or unreadable traffic and street signage.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#e11d48",
   },
   {
@@ -63,7 +63,7 @@ export const ISSUE_CATEGORIES: IssueCategoryMeta[] = [
     label: "Other Civic Issues",
     shortLabel: "Other",
     description: "Any public infrastructure hazard not covered by the categories above.",
-    aiSupported: false,
+    aiSupported: true,
     markerColor: "#475569",
   },
 ];
@@ -136,4 +136,51 @@ export const SEVERITY_SOURCE_LABELS: Record<SeveritySource, string> = {
   heuristic_bbox: "Heuristic bbox",
   user_provided: "User provided",
   admin_verified: "Admin verified",
+};
+
+export const JURISDICTION_LABELS: Record<JurisdictionCode, { en: string; bn: string }> = {
+  dncc: { en: "Dhaka North City Corporation", bn: "ঢাকা উত্তর সিটি কর্পোরেশন" },
+  dscc: { en: "Dhaka South City Corporation", bn: "ঢাকা দক্ষিণ সিটি কর্পোরেশন" },
+  unknown: {
+    en: "Outside Dhaka City Corporation — admin assigns",
+    bn: "ঢাকা সিটি কর্পোরেশনের বাইরে — অ্যাডমিন নির্ধারণ করবেন",
+  },
+};
+
+export const DEPARTMENT_LABELS: Record<IssueType, { code: string; en: string; bn: string }> = {
+  pothole: {
+    code: "roads_infrastructure",
+    en: "Roads & Infrastructure",
+    bn: "সড়ক ও অবকাঠামো",
+  },
+  damaged_sidewalk: {
+    code: "roads_infrastructure",
+    en: "Roads & Infrastructure",
+    bn: "সড়ক ও অবকাঠামো",
+  },
+  waterlogging: {
+    code: "drainage_waterlogging",
+    en: "Drainage & Waterlogging",
+    bn: "পানি নিষ্কাশন",
+  },
+  garbage: {
+    code: "waste_management",
+    en: "Waste Management",
+    bn: "বর্জ্য ব্যবস্থাপনা",
+  },
+  broken_streetlight: {
+    code: "street_lighting",
+    en: "Street Lighting",
+    bn: "সড়কবাতি",
+  },
+  road_sign_damage: {
+    code: "traffic_signage",
+    en: "Traffic & Signage",
+    bn: "ট্রাফিক ও চিহ্ন",
+  },
+  other: {
+    code: "general",
+    en: "General",
+    bn: "সাধারণ",
+  },
 };

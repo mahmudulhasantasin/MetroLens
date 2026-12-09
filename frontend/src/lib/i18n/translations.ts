@@ -38,6 +38,21 @@ export interface TranslationBundle {
     step3Desc: string;
     aiNoticeTitle: string;
     aiNoticeBody: string;
+    googleDisclosure: string;
+    trustItems: [string, string, string];
+    previewLabel: string;
+    previewLocationLabel: string;
+    previewJurisdictionLabel: string;
+    previewDepartmentLabel: string;
+    previewStatusLabel: string;
+    previewRuleNote: string;
+    workflowTitle: string;
+    workflowSubtitle: string;
+    directoryTitle: string;
+    directorySubtitle: string;
+    directoryCategoryCol: string;
+    directoryDepartmentCol: string;
+    directoryCta: string;
   };
   auth: {
     signInTitle: string;
@@ -45,6 +60,8 @@ export interface TranslationBundle {
     email: string;
     password: string;
     signingIn: string;
+    demoLogin: string;
+    demoSigningIn: string;
     signedInToast: string;
     signInFailed: string;
     needAccount: string;
@@ -92,6 +109,7 @@ export interface TranslationBundle {
     aiOptionBadge: string;
     manualModePrefix: string;
     manualModeSuffix: string;
+    switchCategoryPrefix: string;
     photoLabel: string;
     choosePhoto: string;
     takePhoto: string;
@@ -232,37 +250,61 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       markAllRead: "Mark all read",
     },
     landing: {
-      tagline: "See Your City. Improve Your City.",
+      tagline: "Routing Dhaka's civic issues to the right city corporation and department.",
       subtitle:
-        "MetroLens helps citizens document potholes, waterlogging, waste piles, damaged sidewalks, streetlights, and road signage. Pothole photos are screened server-side via ONNX Runtime, confirmed by citizens, pinned on OpenStreetMap, and published only after moderator verification.",
+        "MetroLens helps Dhaka residents report potholes, waterlogging, waste piles, damaged sidewalks, streetlights, and road signage. Each report is matched to Dhaka North (DNCC) or Dhaka South (DSCC) with a proposed department, reviewed by moderators, and published on the public map once verified.",
       reportCta: "Report a Road Hazard",
       mapCta: "View Verified Public Map",
       totalReports: "Published Civic Reports",
       verifiedHazards: "Verified & Active Hazards",
       resolvedReports: "Resolved Reports",
-      statsOffline: "Live database stats unavailable while backend is offline or waking.",
-      statsLive: "Live count from PostgreSQL records.",
+      statsOffline: "",
+      statsLive: "Verified and active community reports.",
       statsVerifiedNote: "Moderator-verified reports visible on the public map.",
       statsResolvedNote: "Marked resolved by platform administrators.",
-      step1Title: "Upload and Pothole Screening",
+      step1Title: "Upload Photo & AI Assist",
       step1Desc:
-        "FastAPI validates photos in memory, strips EXIF metadata, and runs YOLOv8s ONNX pothole detection on CPU with bounding boxes and confidence scores.",
-      step2Title: "Human Confirmation and Pinning",
+        "Upload a hazard photo with location privacy protection. Optional AI screening can highlight visible issues before you confirm.",
+      step2Title: "Jurisdiction & Department Match",
       step2Desc:
-        "Citizens confirm or reject AI boxes, capture GPS or pick an OpenStreetMap location, review heuristic severity, and preview before submitting.",
+        "Pin your Dhaka location on the map to automatically identify DNCC or DSCC and the proposed department for the issue category.",
       step3Title: "Moderator Verification",
       step3Desc:
-        "Authorized moderators inspect signed private storage evidence. Only verified and resolved reports appear publicly—never citizen PII or raw photos.",
-      aiNoticeTitle: "AI Detection Scope & Transparency",
+        "Moderators review submitted evidence and update repair status. Only verified and resolved reports appear on the public map.",
+      aiNoticeTitle: "AI-assisted screening",
       aiNoticeBody:
-        "AI screening applies to pothole photos only and may miss hazards in low light, heavy rain, or glare. Waterlogging, garbage, streetlight, sidewalk, and road sign reports are submitted manually without AI detection claims. Bounding-box severity estimates are transparent heuristics—not structural engineering assessments—and MetroLens does not claim automated government dispatch.",
+        "AI suggestions and bounding-box severity estimates are advisory only—you always confirm or edit before submitting. Department labels are rule-based proposals and do not represent automated government dispatch.",
+      googleDisclosure:
+        "Disclosure: Photos submitted for AI screening may be processed by the Google Gemini API.",
+      trustItems: [
+        "DNCC & DSCC boundary matching",
+        "7 civic hazard categories",
+        "Moderator-verified public map",
+      ],
+      previewLabel: "Interactive routing preview (sample)",
+      previewLocationLabel: "Location",
+      previewJurisdictionLabel: "City Corporation",
+      previewDepartmentLabel: "Proposed Department",
+      previewStatusLabel: "Visibility",
+      previewRuleNote: "Rule-based proposal · Admin verifies before public map",
+      workflowTitle: "From street photo to verified public record",
+      workflowSubtitle:
+        "Every report follows a transparent, human-verified path with zero private data exposed.",
+      directoryTitle: "Supported Civic Issues & Proposed Departments",
+      directorySubtitle:
+        "Select any category when reporting; MetroLens pairs your Dhaka location with the relevant city corporation and department.",
+      directoryCategoryCol: "Issue Category",
+      directoryDepartmentCol: "Proposed Department (Rule-Based)",
+      directoryCta: "Start a report",
     },
     auth: {
       signInTitle: "Sign in to MetroLens",
-      signInSubtitle: "Access your citizen dashboard, run pothole screening, and track reports.",
+      signInSubtitle: "Access your citizen dashboard, submit hazard reports, and track updates.",
       email: "Email",
       password: "Password",
       signingIn: "Signing in...",
+      demoLogin: "Demo Citizen Login",
+      demoSigningIn: "Signing in as demo citizen...",
       signedInToast: "Signed in to MetroLens",
       signInFailed: "Sign in failed.",
       needAccount: "Need an account?",
@@ -335,23 +377,24 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     reportNew: {
       title: "Submit Civic Hazard Report",
       subtitle:
-        "AI pothole screening is available exclusively for pothole reports. All other categories are submitted as manual citizen reports.",
-      authGateDesc: "Sign in to upload road hazard photos and run optional pothole AI screening.",
+        "Optional AI Vision screening supports all 7 civic hazard categories (with local ONNX fallback for potholes). You can always confirm, reject, or submit manually.",
+      authGateDesc: "Sign in to upload road hazard photos and run optional AI hazard screening.",
       stepsAriaLabel: "Reporting workflow steps",
       step1Label: "1. Evidence & Location",
       step2Label: "2. Review Preview",
       step3Label: "3. Tracking ID",
       issueCategory: "Issue Category",
-      aiOptionBadge: "AI Option",
+      aiOptionBadge: "AI Ready",
       manualModePrefix: "Manual mode:",
       manualModeSuffix: "reports are submitted for human moderator review without AI inference.",
+      switchCategoryPrefix: "AI detected a different hazard category:",
       photoLabel: "Supporting Photo (JPEG, PNG, WebP ≤ 5 MB)",
       choosePhoto: "Choose road hazard photo",
       takePhoto: "Take Photo with Camera",
       exifNotice: "EXIF metadata is stripped automatically before storage",
       fileTooLargeError: "Image exceeds the 5 MB upload limit.",
       missingPhotoError: "Please attach a supporting photo (JPEG, PNG, or WebP).",
-      confirmAiRequiredError: "Please confirm or reject the AI pothole detection before continuing.",
+      confirmAiRequiredError: "Please confirm or reject the AI hazard detection before continuing.",
       missingLocationError: "Please capture GPS coordinates or click a pin on the map.",
       shortDescriptionError: "Please write at least 10 characters describing the hazard.",
       gpsUnavailableError: "Browser geolocation is unavailable. Click on the map instead.",
@@ -362,20 +405,20 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       submittedToastTitle: "Hazard report submitted",
       copiedToast: "Tracking ID copied",
       copyFailedToast: "Could not copy to clipboard",
-      aiScreeningTitle: "Optional AI Pothole Screening (YOLOv8s ONNX)",
-      aiScreeningHint: "Runs server-side on CPU; cold wake-up on free hosting may take up to 30s.",
-      runAiButton: "Run AI Detection",
-      rerunAiButton: "Re-run Detection",
-      runningAiButton: "Running AI...",
+      aiScreeningTitle: "Optional AI Hazard Screening (Vision LLM + ONNX Fallback)",
+      aiScreeningHint: "Analyzes your photo server-side for all 7 civic categories; you remain in full control.",
+      runAiButton: "Run AI Screening",
+      rerunAiButton: "Re-run Screening",
+      runningAiButton: "Analyzing...",
       detectionsLabel: "Detections",
       latencyLabel: "Latency",
       modelLabel: "Model",
       suggestedHeuristic: "Suggested heuristic severity:",
       confirmAiResult: "Confirm AI result:",
-      confirmPothole: "Confirm Pothole",
+      confirmPothole: "Confirm Hazard",
       rejectFalsePositive: "Reject False Positive",
       noPotholeDetected:
-        "No potholes detected above confidence threshold. You can still submit this report for human review.",
+        "No matching hazard detected above confidence threshold. You can still submit this report for human review.",
       pinLocationTitle: "Pin Location (GPS or Map Click)",
       useCurrentGps: "Use Current GPS",
       selectedLocationPrefix: "Selected:",
@@ -471,7 +514,7 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       searchPlaceholder: "Search description or area...",
     },
     footer:
-      "MetroLens · See Your City. Improve Your City. · AGPL-3.0 Open Source · Map tiles © OpenStreetMap contributors · AI pothole screening is advisory only.",
+      "MetroLens · Dhaka Civic Reporting · Map tiles © OpenStreetMap contributors · Boundaries © OCHA COD-AB (CC BY) · Photos may be processed by Google Gemini API",
   },
   bn: {
     nav: {
@@ -490,30 +533,52 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       markAllRead: "সব পঠিত চিহ্নিত করুন",
     },
     landing: {
-      tagline: "আপনার শহর দেখুন। আপনার শহর গড়ুন।",
+      tagline: "ঢাকার নাগরিকের সমস্যা, সঠিক সিটি কর্পোরেশনের সঠিক বিভাগে পৌঁছে দেওয়ার প্ল্যাটফর্ম",
       subtitle:
-        "MetroLens নাগরিকদের রাস্তার গর্ত, জলাবদ্ধতা, আবর্জনা, ভাঙা ফুটপাত, নষ্ট সড়কবাতি এবং ট্রাফিক চিহ্নের ছবি ও অবস্থান জমা দিতে সাহায্য করে। শুধু রাস্তার গর্তের ছবিতে সার্ভার-সাইড ONNX AI যাচাই ব্যবহৃত হয় এবং মডারেটর অনুমোদনের পরই ম্যাপে প্রকাশ করা হয়।",
+        "MetroLens-এর মাধ্যমে ঢাকার নাগরিকরা রাস্তার গর্ত, জলাবদ্ধতা, আবর্জনা, ভাঙা ফুটপাত, সড়কবাতি ও ট্রাফিক চিহ্নের ছবি ও অবস্থান জানাতে পারেন। প্রতিটি রিপোর্ট ঢাকা উত্তর (DNCC) বা ঢাকা দক্ষিণ (DSCC) এবং প্রস্তাবিত বিভাগের সাথে যুক্ত হয় এবং মডারেটর যাচাইয়ের পর পাবলিক ম্যাপে প্রকাশিত হয়।",
       reportCta: "রাস্তার সমস্যা রিপোর্ট করুন",
       mapCta: "যাচাইকৃত পাবলিক ম্যাপ দেখুন",
       totalReports: "প্রকাশিত নাগরিক রিপোর্ট",
       verifiedHazards: "যাচাইকৃত সক্রিয় সমস্যা",
       resolvedReports: "সমাধানকৃত রিপোর্ট",
-      statsOffline: "সার্ভার অফলাইন বা চালু হওয়ার সময় লাইভ পরিসংখ্যান পাওয়া যায়নি।",
-      statsLive: "PostgreSQL ডাটাবেস থেকে সরাসরি প্রাপ্ত সংখ্যা।",
+      statsOffline: "",
+      statsLive: "যাচাইকৃত ও চলমান নাগরিক রিপোর্ট।",
       statsVerifiedNote: "মডারেটর যাচাইয়ের পর পাবলিক ম্যাপে প্রকাশিত।",
       statsResolvedNote: "অ্যাডমিনিস্ট্রেটর দ্বারা সমাধান হিসেবে চিহ্নিত।",
-      step1Title: "ছবি আপলোড ও গর্ত শনাক্তকরণ",
+      step1Title: "ছবি আপলোড ও AI সহায়তা",
       step1Desc:
-        "FastAPI মেমোরিতে ছবি যাচাই করে EXIF ডেটা সরিয়ে YOLOv8s ONNX মডেলের মাধ্যমে সম্ভাব্য গর্ত ও কনফিডেন্স স্কোর দেখায়।",
-      step2Title: "নাগরিক নিশ্চিতকরণ ও পিন",
+        "গোপনীয়তা বজায় রেখে সমস্যার ছবি আপলোড করুন। চাইলে AI স্ক্রিনিংয়ের সহায়তা নিয়ে সমস্যা চিহ্নিত করতে পারেন।",
+      step2Title: "সিটি কর্পোরেশন ও বিভাগ নির্ধারণ",
       step2Desc:
-        "নাগরিকরা AI ফলাফল নিশ্চিত বা বাতিল করেন, GPS বা ম্যাপ পিন যোগ করেন এবং জমা দেওয়ার আগে প্রিভিউ যাচাই করেন।",
+        "ঢাকার ম্যাপে অবস্থান পিন করলে স্বয়ংক্রিয়ভাবে DNCC বা DSCC এবং সমস্যার ধরন অনুযায়ী প্রস্তাবিত বিভাগ দেখানো হয়।",
       step3Title: "মডারেটর যাচাই ও প্রকাশ",
       step3Desc:
-        "অনুমোদিত মডারেটররা প্রাইভেট প্রমাণ দেখে রিপোর্ট অনুমোদন করেন। ব্যক্তিগত তথ্য বা প্রাইভেট ছবি কখনো প্রকাশ করা হয় না।",
-      aiNoticeTitle: "AI ব্যবহারের সীমাবদ্ধতা ও স্বচ্ছতা",
+        "মডারেটররা প্রমাণ যাচাই করে রিপোর্টের অবস্থা হালনাগাদ করেন। কেবল যাচাইকৃত ও সমাধানকৃত রিপোর্টই পাবলিক ম্যাপে দেখা যায়।",
+      aiNoticeTitle: "AI-সহায়ক যাচাই",
       aiNoticeBody:
-        "AI স্ক্রিনিং শুধুমাত্র রাস্তার গর্তের জন্য প্রযোজ্য এবং কম আলো, বৃষ্টি বা ঝাপসা ছবিতে কম কাজ করতে পারে। অন্যান্য সব ক্যাটাগরি ম্যানুয়ালি জমা হয়। বাউন্ডিং-বক্স ভিত্তিক তীব্রতা একটি স্বচ্ছ অনুমান মাত্র এবং কোনো স্বয়ংক্রিয় সরকারি ব্যবস্থার সাথে যুক্ত নয়।",
+        "AI পরামর্শ ও তীব্রতার অনুমান শুধুমাত্র সহায়ক নির্দেশনা—জমা দেওয়ার আগে আপনি নিজেই যাচাই ও পরিবর্তন করতে পারবেন। প্রস্তাবিত বিভাগ নিয়ম-ভিত্তিক এবং এটি কোনো স্বয়ংক্রিয় সরকারি ব্যবস্থার সাথে যুক্ত নয়।",
+      googleDisclosure:
+        "তথ্য-ব্যবহার: AI যাচাইয়ের জন্য পাঠানো ছবি Google Gemini API দ্বারা প্রক্রিয়াজাত হতে পারে।",
+      trustItems: [
+        "DNCC ও DSCC সীমানা নির্ধারণ",
+        "৭টি নাগরিক সমস্যার ধরন",
+        "মডারেটর-যাচাইকৃত পাবলিক ম্যাপ",
+      ],
+      previewLabel: "ইন্টারঅ্যাক্টিভ রাউটিং প্রিভিউ (নমুনা)",
+      previewLocationLabel: "অবস্থান",
+      previewJurisdictionLabel: "সিটি কর্পোরেশন",
+      previewDepartmentLabel: "প্রস্তাবিত বিভাগ",
+      previewStatusLabel: "প্রকাশনা",
+      previewRuleNote: "নিয়ম-ভিত্তিক প্রস্তাব · পাবলিক ম্যাপে প্রকাশের আগে অ্যাডমিন যাচাই",
+      workflowTitle: "রাস্তার ছবি থেকে যাচাইকৃত পাবলিক রেকর্ড",
+      workflowSubtitle:
+        "প্রতিটি রিপোর্ট স্বচ্ছ ও মানব-যাচাইকৃত প্রক্রিয়ার মধ্য দিয়ে যায়; ব্যক্তিগত তথ্য কখনো প্রকাশ হয় না।",
+      directoryTitle: "যেসব নাগরিক সমস্যা জানানো যায় ও প্রস্তাবিত বিভাগ",
+      directorySubtitle:
+        "রিপোর্ট করার সময় ধরন নির্বাচন করলে MetroLens আপনার ঢাকার অবস্থান অনুযায়ী সিটি কর্পোরেশন ও বিভাগ নির্ধারণ করে।",
+      directoryCategoryCol: "সমস্যার ধরন",
+      directoryDepartmentCol: "প্রস্তাবিত বিভাগ (নিয়ম-ভিত্তিক)",
+      directoryCta: "রিপোর্ট শুরু করুন",
     },
     auth: {
       signInTitle: "MetroLens-এ সাইন ইন করুন",
@@ -521,6 +586,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       email: "ইমেইল",
       password: "পাসওয়ার্ড",
       signingIn: "সাইন ইন হচ্ছে...",
+      demoLogin: "ডেমো নাগরিক লগইন",
+      demoSigningIn: "ডেমো অ্যাকাউন্টে লগইন হচ্ছে...",
       signedInToast: "MetroLens-এ সাইন ইন সম্পন্ন হয়েছে",
       signInFailed: "সাইন ইন ব্যর্থ হয়েছে।",
       needAccount: "নতুন অ্যাকাউন্ট প্রয়োজন?",
@@ -593,16 +660,17 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     reportNew: {
       title: "নাগরিক সমস্যা রিপোর্ট করুন",
       subtitle:
-        "AI স্ক্রিনিং শুধুমাত্র রাস্তার গর্তের জন্য উপলব্ধ। অন্যান্য সব ক্যাটাগরি ম্যানুয়াল রিপোর্ট হিসেবে জমা হয়।",
+        "ঐচ্ছিক AI Vision স্ক্রিনিং ৭টি নাগরিক ক্যাটাগরিতেই কাজ করে (রাস্তার গর্তের জন্য স্থানীয় ONNX ফলব্যাকসহ)। আপনি যেকোনো সময় ফলাফল নিশ্চিত, বাতিল বা ম্যানুয়াল জমা দিতে পারবেন।",
       authGateDesc: "রাস্তার সমস্যার ছবি আপলোড ও ঐচ্ছিক AI যাচাই চালাতে সাইন ইন করুন।",
       stepsAriaLabel: "রিপোর্ট জমার ধাপসমূহ",
       step1Label: "১. ছবি ও অবস্থান",
       step2Label: "২. প্রিভিউ যাচাই",
       step3Label: "৩. ট্র্যাকিং আইডি",
       issueCategory: "সমস্যার ধরন",
-      aiOptionBadge: "AI সুবিধা",
+      aiOptionBadge: "AI প্রস্তুত",
       manualModePrefix: "ম্যানুয়াল মোড:",
       manualModeSuffix: "রিপোর্টগুলো AI ছাড়াই মডারেটর পর্যালোচনার জন্য জমা হয়।",
+      switchCategoryPrefix: "AI ভিন্ন একটি ক্যাটাগরি শনাক্ত করেছে:",
       photoLabel: "সহায়ক ছবি (JPEG, PNG, WebP ≤ ৫ MB)",
       choosePhoto: "রাস্তার সমস্যার ছবি নির্বাচন করুন",
       takePhoto: "ক্যামেরা দিয়ে ছবি তুলুন",
@@ -620,20 +688,20 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       submittedToastTitle: "রিপোর্ট জমা হয়েছে",
       copiedToast: "ট্র্যাকিং আইডি কপি হয়েছে",
       copyFailedToast: "ক্লিপবোর্ডে কপি করা যায়নি",
-      aiScreeningTitle: "ঐচ্ছিক AI গর্ত শনাক্তকরণ (YOLOv8s ONNX)",
-      aiScreeningHint: "সার্ভার CPU-তে চলে; ফ্রি হোস্টিং ঘুম থেকে উঠতে ৩০ সেকেন্ড পর্যন্ত লাগতে পারে।",
+      aiScreeningTitle: "ঐচ্ছিক AI সমস্যা শনাক্তকরণ (Vision LLM + ONNX ফলব্যাক)",
+      aiScreeningHint: "৭টি নাগরিক ক্যাটাগরিতেই সার্ভার-সাইড বিশ্লেষণ চালায়; চূড়ান্ত সিদ্ধান্ত আপনার।",
       runAiButton: "AI যাচাই চালান",
       rerunAiButton: "পুনরায় যাচাই করুন",
-      runningAiButton: "AI চলছে...",
+      runningAiButton: "বিশ্লেষণ চলছে...",
       detectionsLabel: "শনাক্ত",
       latencyLabel: "সময়",
       modelLabel: "মডেল",
       suggestedHeuristic: "প্রস্তাবিত হিউরিস্টিক তীব্রতা:",
       confirmAiResult: "AI ফলাফল নিশ্চিত করুন:",
-      confirmPothole: "গর্ত নিশ্চিত করুন",
+      confirmPothole: "সমস্যা নিশ্চিত করুন",
       rejectFalsePositive: "ভুল শনাক্ত বাতিল করুন",
       noPotholeDetected:
-        "নির্ধারিত সীমার উপরে কোনো গর্ত শনাক্ত হয়নি। তবুও আপনি মানব পর্যালোচনার জন্য জমা দিতে পারেন।",
+        "নির্ধারিত সীমার উপরে কোনো সমস্যা শনাক্ত হয়নি। তবুও আপনি মানব পর্যালোচনার জন্য জমা দিতে পারেন।",
       pinLocationTitle: "অবস্থান পিন করুন (GPS বা ম্যাপ ক্লিক)",
       useCurrentGps: "বর্তমান GPS নিন",
       selectedLocationPrefix: "নির্বাচিত:",
@@ -728,6 +796,6 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       searchPlaceholder: "বিবরণ বা এলাকা দিয়ে খুঁজুন...",
     },
     footer:
-      "MetroLens · আপনার শহর দেখুন। আপনার শহর গড়ুন। · AGPL-3.0 Open Source · Map tiles © OpenStreetMap contributors · AI গর্ত শনাক্তকরণ শুধুমাত্র সহায়ক নির্দেশনা।",
+      "MetroLens · ঢাকা নাগরিক সমস্যা প্রতিবেদন · Map tiles © OpenStreetMap contributors · Boundaries © OCHA COD-AB (CC BY) · Photos may be processed by Google Gemini API",
   },
 };

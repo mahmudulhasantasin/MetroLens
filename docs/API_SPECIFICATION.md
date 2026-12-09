@@ -40,6 +40,10 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 }
 ```
 
+### `GET /api/v1/config`
+- **Auth**: Public
+- **Response (`200 OK`)**: `{"ai_screening_enabled": true}` (true iff `DETECTION_PROVIDER != "onnx"` and `GEMINI_API_KEY` is configured). Contains no secrets.
+
 ---
 
 ## 3. Authentication
@@ -81,9 +85,10 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ## 5. AI Detection
 
-### `POST /api/v1/detection/potholes`
+### `POST /api/v1/detection/screen` (and backwards-compatible `POST /api/v1/detection/potholes`)
 - **Auth**: Bearer JWT required (`citizen` or `admin`)
-- **Content-Type**: `multipart/form-data` (`file`: image binary)
+- **Content-Type**: `multipart/form-data` (`file`: image binary, `issue_type`: optional category defaulting to `pothole`)
+- **Behavior**: Runs direct Google Gemini Vision API (`DETECTION_PROVIDER=llm_with_onnx_fallback`, default `gemini-3.5-flash-lite`) across all 7 civic categories with structured JSON bounding boxes and category suggestion, falling back automatically to local YOLOv8s ONNX (`peterhdd/pothole-detection-yolov8@best.onnx`) for potholes when `GEMINI_API_KEY` is absent or unavailable.
 - **Validation**:
   - Allowed MIME/magic bytes: `image/jpeg`, `image/png`, `image/webp`.
   - Max upload size: `MAX_UPLOAD_SIZE_MB` (default `5` MB).
@@ -93,11 +98,14 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 {
   "success": true,
   "detection_log_id": "9c2e1c4a-8d70-4c9a-9f11-2b4f8c9a1234",
-  "model": "yolov8s-pothole",
-  "model_version": "peterhdd/pothole-detection-yolov8@best.onnx",
-  "inference_time_ms": 410,
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "model_version": "google/gemini-2.5-flash",
+  "inference_time_ms": 620,
   "image_width": 1280,
   "image_height": 720,
+  "suggested_issue_type": "pothole",
+  "advisory_summary": "Visible asphalt crater in the roadway lane.",
   "heuristic_severity": "medium",
   "severity_note": "Heuristic estimate based on detected bounding-box area ratio, not an AI severity prediction.",
   "detections": [

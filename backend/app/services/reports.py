@@ -28,9 +28,11 @@ from app.schemas.report import (
     AreaHealthItem,
     AreaHealthResponse,
     CommunityVerificationResponse,
+    DepartmentInfo,
     DuplicateCheckResponse,
     DuplicateReportMatch,
     IssueType,
+    JurisdictionInfo,
     LocationSource,
     MyReportsResponse,
     PriorityInfo,
@@ -44,7 +46,9 @@ from app.schemas.report import (
     SeveritySource,
     StatusHistoryItem,
 )
+from app.services.departments import resolve_department
 from app.services.detection import compute_heuristic_severity
+from app.services.jurisdiction import resolve_jurisdiction
 from app.services.priority import compute_rule_based_priority
 from app.services.storage import StorageService
 
@@ -218,6 +222,21 @@ def _priority_info(report: Report, verification_count: int) -> PriorityInfo:
     )
 
 
+def _jurisdiction_info(lat: float, lng: float) -> JurisdictionInfo:
+    res = resolve_jurisdiction(lat, lng)
+    return JurisdictionInfo(code=res.code, label_en=res.label_en, label_bn=res.label_bn)
+
+
+def _department_info(issue_type: str) -> DepartmentInfo:
+    dept = resolve_department(issue_type)
+    return DepartmentInfo(
+        code=dept.code,
+        label_en=dept.label_en,
+        label_bn=dept.label_bn,
+        source=dept.source,
+    )
+
+
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """Compute great-circle distance in kilometers between two WGS84 points."""
     r = 6371.0
@@ -307,6 +326,8 @@ def to_report_detail(
         verification_count=verification_count,
         viewer_verified=viewer_verified,
         priority=_priority_info(report, verification_count),
+        jurisdiction=_jurisdiction_info(report.latitude, report.longitude),
+        assigned_department=_department_info(report.issue_type),
         status_history=status_history or [],
         created_at=report.created_at,
         updated_at=report.updated_at,
@@ -338,57 +359,50 @@ def create_report(
     bounding_boxes: list[dict] = []
     linked_log: DetectionLog | None = None
 
-    if issue_type != "pothole":
-        if severity_source == "heuristic_bbox":
+    if detection_log_id is not None:
+        linked_log = db.get(DetectionLog, detection_log_id)
+        if linked_log is None or linked_log.user_id != user_id:
             raise AppError(
-                "INVALID_SEVERITY_SOURCE",
-                "Heuristic bbox severity is only valid for AI-screened pothole reports.",
+                "INVALID_DETECTION_LOG",
+                "Referenced detection_log_id was not found for this user.",
                 status.HTTP_400_BAD_REQUEST,
             )
-        user_confirmed_ai = None
-    else:
-        if detection_log_id is not None:
-            linked_log = db.get(DetectionLog, detection_log_id)
-            if linked_log is None or linked_log.user_id != user_id:
-                raise AppError(
-                    "INVALID_DETECTION_LOG",
-                    "Referenced detection_log_id was not found for this user.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            if linked_log.report_id is not None:
-                raise AppError(
-                    "DETECTION_LOG_ALREADY_USED",
-                    "This detection run is already attached to another report.",
-                    status.HTTP_409_CONFLICT,
-                )
-            ai_detected = linked_log.detection_count > 0
-            ai_confidence = linked_log.max_confidence
-            bounding_boxes = linked_log.detections or []
-            if ai_detected and user_confirmed_ai is None:
-                raise AppError(
-                    "CONFIRMATION_REQUIRED",
-                    "Please confirm or reject the AI pothole detection before submitting.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-
-        if severity_source == "heuristic_bbox":
-            if linked_log is None or not ai_detected:
-                raise AppError(
-                    "INVALID_SEVERITY_SOURCE",
-                    "Heuristic bbox severity requires a detection_log_id with detected potholes.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            parsed_items = [DetectionItem.model_validate(item) for item in bounding_boxes]
-            computed_sev = compute_heuristic_severity(
-                parsed_items, linked_log.image_width, linked_log.image_height
+        if linked_log.report_id is not None:
+            raise AppError(
+                "DETECTION_LOG_ALREADY_USED",
+                "This detection run is already attached to another report.",
+                status.HTTP_409_CONFLICT,
             )
-            if computed_sev is None:
-                raise AppError(
-                    "INVALID_SEVERITY_SOURCE",
-                    "Could not derive heuristic severity from detection log.",
-                    status.HTTP_400_BAD_REQUEST,
-                )
-            severity = computed_sev
+        ai_detected = linked_log.detection_count > 0
+        ai_confidence = linked_log.max_confidence
+        bounding_boxes = linked_log.detections or []
+        if ai_detected and user_confirmed_ai is None:
+            raise AppError(
+                "CONFIRMATION_REQUIRED",
+                "Please confirm or reject the AI hazard detection before submitting.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+    else:
+        user_confirmed_ai = None if issue_type != "pothole" else user_confirmed_ai
+
+    if severity_source == "heuristic_bbox":
+        if linked_log is None or not ai_detected:
+            raise AppError(
+                "INVALID_SEVERITY_SOURCE",
+                "Heuristic bbox severity requires a detection_log_id with detected hazards.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        parsed_items = [DetectionItem.model_validate(item) for item in bounding_boxes]
+        computed_sev = compute_heuristic_severity(
+            parsed_items, linked_log.image_width, linked_log.image_height
+        )
+        if computed_sev is None:
+            raise AppError(
+                "INVALID_SEVERITY_SOURCE",
+                "Could not derive heuristic severity from detection log.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        severity = computed_sev
 
     caps = _schema_caps(db)
     clean_area = area_name.strip() if area_name and area_name.strip() else None
@@ -982,6 +996,8 @@ def list_public_reports(
                 verification_count=ver_counts.get(r.id, 0),
                 viewer_verified=(r.id in viewer_set),
                 priority=_priority_info(r, ver_counts.get(r.id, 0)),
+                jurisdiction=_jurisdiction_info(r.latitude, r.longitude),
+                assigned_department=_department_info(r.issue_type),
                 created_at=r.created_at,
                 updated_at=r.updated_at,
             )
@@ -1030,6 +1046,8 @@ def list_public_reports(
             verification_count=ver_counts.get(r.id, 0),
             viewer_verified=(r.id in viewer_set),
             priority=_priority_info(r, ver_counts.get(r.id, 0)),
+            jurisdiction=_jurisdiction_info(r.latitude, r.longitude),
+            assigned_department=_department_info(r.issue_type),
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
@@ -1073,6 +1091,8 @@ def get_public_report_by_id(
         verification_count=ver_counts.get(report.id, 0),
         viewer_verified=(report.id in viewer_set),
         priority=_priority_info(report, ver_counts.get(report.id, 0)),
+        jurisdiction=_jurisdiction_info(report.latitude, report.longitude),
+        assigned_department=_department_info(report.issue_type),
         created_at=report.created_at,
         updated_at=report.updated_at,
     )

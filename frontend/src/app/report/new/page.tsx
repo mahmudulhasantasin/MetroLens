@@ -19,7 +19,13 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import { BboxOverlay } from "@/components/BboxOverlay";
 import { useLocale } from "@/components/LocaleProvider";
-import { IssueTypeBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
+import {
+  DepartmentBadge,
+  IssueTypeBadge,
+  JurisdictionBadge,
+  SeverityBadge,
+  StatusBadge,
+} from "@/components/StatusBadges";
 import {
   AuthGate,
   Button,
@@ -34,7 +40,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
-import { ISSUE_CATEGORIES, ISSUE_CATEGORY_MAP } from "@/lib/constants";
+import { DEPARTMENT_LABELS, ISSUE_CATEGORIES, ISSUE_CATEGORY_MAP } from "@/lib/constants";
 import type {
   DuplicateReportMatch,
   IssueType,
@@ -114,8 +120,24 @@ function NewReportContent() {
   const [duplicates, setDuplicates] = useState<DuplicateReportMatch[]>([]);
   const [pendingNearbyCount, setPendingNearbyCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [aiScreeningEnabled, setAiScreeningEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedReport, setSubmittedReport] = useState<ReportDetail | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    apiClient
+      .getConfig()
+      .then((cfg) => {
+        if (active) setAiScreeningEnabled(Boolean(cfg.ai_screening_enabled));
+      })
+      .catch(() => {
+        if (active) setAiScreeningEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!token || latitude === null || longitude === null) return;
@@ -172,11 +194,11 @@ function NewReportContent() {
   };
 
   const runDetection = async () => {
-    if (!token || !file || issueType !== "pothole") return;
+    if (!token || !file) return;
     setError(null);
     setDetecting(true);
     try {
-      const res = await apiClient.detectPotholes(token, file);
+      const res = await apiClient.detectPotholes(token, file, issueType);
       setDetection(res);
       if (res.heuristic_severity) {
         setSeverity(res.heuristic_severity);
@@ -214,7 +236,7 @@ function NewReportContent() {
       setError(t.reportNew.missingPhotoError);
       return false;
     }
-    if (issueType === "pothole" && detection && detection.detections.length > 0 && userConfirmedAi === null) {
+    if (detection && detection.detections.length > 0 && userConfirmedAi === null) {
       setError(t.reportNew.confirmAiRequiredError);
       return false;
     }
@@ -254,8 +276,8 @@ function NewReportContent() {
       form.append("longitude", String(longitude));
       form.append("location_source", locationSource);
       form.append("severity", severity);
-      form.append("severity_source", issueType === "pothole" ? severitySource : "user_provided");
-      if (issueType === "pothole" && detection) {
+      form.append("severity_source", detection && detection.detections.length > 0 ? severitySource : "user_provided");
+      if (detection) {
         form.append("detection_log_id", detection.detection_log_id);
         if (userConfirmedAi !== null) {
           form.append("user_confirmed_ai", String(userConfirmedAi));
@@ -346,6 +368,12 @@ function NewReportContent() {
               <IssueTypeBadge issueType={submittedReport.issue_type} />
               <StatusBadge status={submittedReport.status} />
               <SeverityBadge severity={submittedReport.severity} source={submittedReport.severity_source} />
+              {submittedReport.jurisdiction && (
+                <JurisdictionBadge jurisdiction={submittedReport.jurisdiction} />
+              )}
+              {submittedReport.assigned_department && (
+                <DepartmentBadge department={submittedReport.assigned_department} />
+              )}
             </div>
 
             <div className="grid gap-3 text-xs sm:grid-cols-2">
@@ -435,7 +463,7 @@ function NewReportContent() {
               <BboxOverlay
                 imageUrl={previewUrl}
                 alt="Report photo preview"
-                detections={issueType === "pothole" ? (detection?.detections ?? []) : []}
+                detections={detection?.detections ?? []}
                 imageWidth={detection?.image_width}
                 imageHeight={detection?.image_height}
               />
@@ -445,9 +473,17 @@ function NewReportContent() {
               <IssueTypeBadge issueType={issueType} />
               <SeverityBadge
                 severity={severity}
-                source={issueType === "pothole" ? severitySource : "user_provided"}
+                source={detection && detection.detections.length > 0 ? severitySource : "user_provided"}
               />
-              {issueType === "pothole" && detection ? (
+              <DepartmentBadge
+                department={{
+                  code: DEPARTMENT_LABELS[issueType].code,
+                  label_en: DEPARTMENT_LABELS[issueType].en,
+                  label_bn: DEPARTMENT_LABELS[issueType].bn,
+                  source: "rule_based",
+                }}
+              />
+              {detection ? (
                 <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--fg)]">
                   {detection.detections.length > 0
                     ? `${t.reportNew.detectionsLabel}: ${detection.detections.length} (${
@@ -506,11 +542,6 @@ function NewReportContent() {
                         aria-pressed={selected}
                         onClick={() => {
                           setIssueType(cat.value);
-                          if (cat.value !== "pothole") {
-                            setDetection(null);
-                            setUserConfirmedAi(null);
-                            setSeveritySource("user_provided");
-                          }
                         }}
                         className={cn(
                           "flex flex-col items-start rounded-xl border p-3 text-left transition-colors",
@@ -583,13 +614,13 @@ function NewReportContent() {
                   <BboxOverlay
                     imageUrl={previewUrl}
                     alt="Uploaded hazard preview"
-                    detections={issueType === "pothole" ? (detection?.detections ?? []) : []}
+                    detections={detection?.detections ?? []}
                     imageWidth={detection?.image_width}
                     imageHeight={detection?.image_height}
                   />
                 )}
 
-                {issueType === "pothole" && file && (
+                {file && aiScreeningEnabled && (
                   <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -598,6 +629,9 @@ function NewReportContent() {
                         </p>
                         <p className="text-xs text-[var(--fg-muted)]">
                           {t.reportNew.aiScreeningHint}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
+                          {t.landing.googleDisclosure}
                         </p>
                       </div>
                       <Button
@@ -623,6 +657,29 @@ function NewReportContent() {
                           <span>{t.reportNew.modelLabel}: <strong className="text-[var(--fg)]">{detection.model}</strong></span>
                         </div>
 
+                        {detection.advisory_summary && (
+                          <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--fg)]">
+                            {detection.advisory_summary}
+                          </p>
+                        )}
+
+                        {detection.suggested_issue_type && detection.suggested_issue_type !== issueType && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100">
+                            <span>
+                              {t.reportNew.switchCategoryPrefix}{" "}
+                              <strong>{t.categories[detection.suggested_issue_type]}</strong>
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setIssueType(detection.suggested_issue_type!)}
+                            >
+                              {t.categories[detection.suggested_issue_type]}
+                            </Button>
+                          </div>
+                        )}
+
                         {detection.detections.length > 0 ? (
                           <>
                             <div className="flex flex-wrap gap-2">
@@ -631,7 +688,7 @@ function NewReportContent() {
                                   key={`${i}-${d.bbox.x1}`}
                                   className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono-data text-xs text-[var(--fg)]"
                                 >
-                                  #{i + 1} {t.categories.pothole} &middot; {Math.round(d.confidence * 100)}%
+                                  #{i + 1} {d.class_name} &middot; {Math.round(d.confidence * 100)}%
                                 </span>
                               ))}
                             </div>

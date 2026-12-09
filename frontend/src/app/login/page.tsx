@@ -12,6 +12,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 
+const DEMO_EMAIL = (process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "").trim();
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "";
+
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
   return raw;
@@ -27,25 +30,48 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const nextUrl = safeNextPath(searchParams.get("next"));
+
+  const signInWithCredentials = async (targetEmail: string, targetPassword: string) => {
+    const supabase = getSupabaseBrowserClient();
+    const { error: authErr } = await supabase.auth.signInWithPassword({
+      email: targetEmail,
+      password: targetPassword,
+    });
+    if (authErr) throw new Error(authErr.message);
+    await refreshAuth();
+    pushToast({ tone: "success", title: t.auth.signedInToast });
+    router.push(nextUrl);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const supabase = getSupabaseBrowserClient();
-      const { error: authErr } = await supabase.auth.signInWithPassword({ email, password });
-      if (authErr) throw new Error(authErr.message);
-      await refreshAuth();
-      pushToast({ tone: "success", title: t.auth.signedInToast });
-      router.push(nextUrl);
+      await signInWithCredentials(email, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.signInFailed);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    if (!DEMO_EMAIL || !DEMO_PASSWORD) return;
+    setError(null);
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setDemoSubmitting(true);
+    try {
+      await signInWithCredentials(DEMO_EMAIL, DEMO_PASSWORD);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.auth.signInFailed);
+    } finally {
+      setDemoSubmitting(false);
     }
   };
 
@@ -61,6 +87,28 @@ function LoginForm() {
             className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
           >
             {error}
+          </div>
+        )}
+
+        {DEMO_EMAIL && DEMO_PASSWORD && (
+          <div className="mt-5 space-y-4">
+            <Button
+              type="button"
+              size="lg"
+              loading={demoSubmitting}
+              disabled={submitting}
+              onClick={() => void handleDemoLogin()}
+              className="w-full"
+            >
+              {demoSubmitting ? t.auth.demoSigningIn : t.auth.demoLogin}
+            </Button>
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-[var(--border)]" />
+              <span className="mx-3 shrink-0 text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                or
+              </span>
+              <div className="flex-grow border-t border-[var(--border)]" />
+            </div>
           </div>
         )}
 
@@ -89,7 +137,14 @@ function LoginForm() {
             />
           </FormField>
 
-          <Button type="submit" loading={submitting} className="w-full" size="lg">
+          <Button
+            type="submit"
+            variant={DEMO_EMAIL && DEMO_PASSWORD ? "outline" : "primary"}
+            loading={submitting}
+            disabled={demoSubmitting}
+            className="w-full"
+            size="lg"
+          >
             {submitting ? t.auth.signingIn : t.nav.signIn}
           </Button>
         </form>

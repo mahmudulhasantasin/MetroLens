@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 import threading
 import time
@@ -39,6 +40,11 @@ class InferenceResult:
     detections: list[DetectionItem]
     inference_time_ms: int
     heuristic_severity: Literal["low", "medium", "high"] | None
+    provider: Literal["onnx", "gemini"] = "onnx"
+    model_name: str | None = None
+    model_version: str | None = None
+    suggested_issue_type: str | None = None
+    advisory_summary: str | None = None
 
 
 def preprocess_yolov8(rgb_image: Image.Image, input_size: int = INPUT_SIZE) -> LetterboxResult:
@@ -182,6 +188,16 @@ class PotholeDetector:
     def is_loaded(self) -> bool:
         return self._session is not None
 
+    @property
+    def is_ready(self) -> bool:
+        mode = self._settings.detection_provider
+        llm_ready = bool(self._settings.gemini_api_key.strip())
+        if mode == "llm":
+            return llm_ready
+        if mode == "llm_with_onnx_fallback":
+            return llm_ready or self._session is not None
+        return self._session is not None
+
     def load(self) -> None:
         """Load the ONNX Runtime session once and execute a lightweight warm-up."""
         if self._session is not None:
@@ -241,6 +257,10 @@ class PotholeDetector:
             detections=detections,
             inference_time_ms=elapsed_ms,
             heuristic_severity=severity,
+            provider="onnx",
+            model_name=self._settings.model_name,
+            model_version=self._settings.model_version,
+            suggested_issue_type="pothole" if detections else None,
         )
 
     async def detect(self, rgb_image: Image.Image) -> InferenceResult:
@@ -257,6 +277,76 @@ class PotholeDetector:
                 "AI detection timed out on CPU. Please retry with a smaller photo.",
                 504,
             ) from exc
+
+    async def detect_hazard(
+        self,
+        rgb_image: Image.Image,
+        *,
+        issue_type: str = "pothole",
+        clean_bytes: bytes | None = None,
+        mime_type: str = "image/jpeg",
+    ) -> InferenceResult:
+        """Screen any civic hazard via direct Vision LLM with optional ONNX pothole fallback."""
+        from app.services.vision_llm import screen_image_with_gemini
+
+        mode = self._settings.detection_provider
+        if mode == "onnx":
+            if issue_type != "pothole":
+                raise AppError(
+                    "LLM_NOT_CONFIGURED",
+                    "ONNX-only mode supports pothole detection only.",
+                    503,
+                )
+            return await self.detect(rgb_image)
+
+        has_llm_key = bool(self._settings.gemini_api_key.strip())
+        if has_llm_key:
+            payload_bytes = clean_bytes
+            payload_mime = mime_type
+            if not payload_bytes:
+                buf = io.BytesIO()
+                rgb_image.save(buf, format="JPEG", quality=90)
+                payload_bytes = buf.getvalue()
+                payload_mime = "image/jpeg"
+
+            orig_w, orig_h = rgb_image.size
+            try:
+                llm_res = await screen_image_with_gemini(
+                    image_bytes=payload_bytes,
+                    mime_type=payload_mime,
+                    orig_w=orig_w,
+                    orig_h=orig_h,
+                    expected_issue_type=issue_type,
+                    settings=self._settings,
+                )
+                sev = compute_heuristic_severity(llm_res.detections, orig_w, orig_h)
+                return InferenceResult(
+                    detections=llm_res.detections,
+                    inference_time_ms=llm_res.inference_time_ms,
+                    heuristic_severity=sev,
+                    provider="gemini",
+                    model_name=llm_res.model_name,
+                    model_version=llm_res.model_version,
+                    suggested_issue_type=llm_res.suggested_issue_type,
+                    advisory_summary=llm_res.advisory_summary,
+                )
+            except AppError as exc:
+                if mode == "llm_with_onnx_fallback" and issue_type == "pothole":
+                    logger.warning(
+                        "Vision LLM screening failed (%s); falling back to local ONNX pothole model",
+                        exc.code,
+                    )
+                    return await self.detect(rgb_image)
+                raise
+
+        if mode == "llm_with_onnx_fallback" and issue_type == "pothole":
+            return await self.detect(rgb_image)
+
+        raise AppError(
+            "LLM_NOT_CONFIGURED",
+            "GEMINI_API_KEY is not configured for Vision LLM screening.",
+            503,
+        )
 
 
 _detector: PotholeDetector | None = None

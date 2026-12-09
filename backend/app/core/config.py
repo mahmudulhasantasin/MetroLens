@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -36,6 +37,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     trust_proxy_headers: bool = False
     trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
+
+    # Vision LLM (Direct Gemini API) + ONNX fallback configuration
+    detection_provider: Literal["llm_with_onnx_fallback", "llm", "onnx"] = "llm_with_onnx_fallback"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_api_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_timeout_seconds: int = Field(default=25, ge=5, le=90)
 
     model_path: str = "./models/pothole_yolov8s.onnx"
     model_name: str = "yolov8s-pothole"

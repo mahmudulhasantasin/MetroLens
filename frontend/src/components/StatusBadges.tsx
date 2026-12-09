@@ -9,7 +9,16 @@ import {
   SEVERITY_SOURCE_LABELS,
   type BadgeTone,
 } from "@/lib/constants";
-import type { IssueType, PriorityInfo, PriorityLevel, ReportStatus, SeverityLevel, SeveritySource } from "@/lib/types";
+import type {
+  DepartmentInfo,
+  IssueType,
+  JurisdictionInfo,
+  PriorityInfo,
+  PriorityLevel,
+  ReportStatus,
+  SeverityLevel,
+  SeveritySource,
+} from "@/lib/types";
 
 const PRIORITY_TONES: Record<PriorityLevel, BadgeTone> = {
   low: "neutral",
@@ -48,6 +57,26 @@ export function PriorityBadge({ priority }: { priority: PriorityInfo }) {
     <Badge tone={PRIORITY_TONES[priority.level] ?? "neutral"}>
       <span>{t.priorities[priority.level]}</span>
       <span className="font-mono-data font-normal opacity-80">{priority.score}/100</span>
+    </Badge>
+  );
+}
+
+export function JurisdictionBadge({ jurisdiction }: { jurisdiction: JurisdictionInfo }) {
+  const { locale } = useLocale();
+  const label = locale === "bn" ? jurisdiction.label_bn : jurisdiction.label_en;
+  const tone: BadgeTone =
+    jurisdiction.code === "dncc" ? "teal" : jurisdiction.code === "dscc" ? "info" : "neutral";
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+export function DepartmentBadge({ department }: { department: DepartmentInfo }) {
+  const { locale } = useLocale();
+  const label = locale === "bn" ? department.label_bn : department.label_en;
+  const suffix = locale === "bn" ? "প্রস্তাবিত (নিয়ম-ভিত্তিক)" : "proposed (rule-based)";
+  return (
+    <Badge tone="neutral">
+      <span>{label}</span>
+      <span className="font-normal opacity-75">({suffix})</span>
     </Badge>
   );
 }

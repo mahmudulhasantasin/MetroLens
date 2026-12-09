@@ -30,6 +30,25 @@ export interface PriorityInfo {
   reasons: string[];
 }
 
+export type JurisdictionCode = "dncc" | "dscc" | "unknown";
+
+export interface JurisdictionInfo {
+  code: JurisdictionCode;
+  label_en: string;
+  label_bn: string;
+}
+
+export interface DepartmentInfo {
+  code: string;
+  label_en: string;
+  label_bn: string;
+  source: "rule_based";
+}
+
+export interface PublicConfigResponse {
+  ai_screening_enabled: boolean;
+}
+
 export interface AuthVerifyResponse {
   user_id: string;
   email: string | null;
@@ -53,11 +72,14 @@ export interface DetectionItem {
 export interface PotholeDetectionResponse {
   success: boolean;
   detection_log_id: string;
+  provider?: "onnx" | "gemini";
   model: string;
   model_version: string;
   inference_time_ms: number;
   image_width: number;
   image_height: number;
+  suggested_issue_type?: IssueType | null;
+  advisory_summary?: string | null;
   heuristic_severity: SeverityLevel | null;
   severity_note: string;
   detections: DetectionItem[];
@@ -100,6 +122,8 @@ export interface ReportDetail {
   verification_count?: number;
   viewer_verified?: boolean;
   priority?: PriorityInfo | null;
+  jurisdiction?: JurisdictionInfo | null;
+  assigned_department?: DepartmentInfo | null;
   status_history?: StatusHistoryItem[];
   created_at: string;
   updated_at: string;
@@ -139,6 +163,8 @@ export interface PublicReportItem {
   verification_count?: number;
   viewer_verified?: boolean;
   priority?: PriorityInfo | null;
+  jurisdiction?: JurisdictionInfo | null;
+  assigned_department?: DepartmentInfo | null;
   created_at: string;
   updated_at: string;
 }

@@ -9,7 +9,14 @@ import { useAuth } from "@/components/AuthProvider";
 import { BboxOverlay } from "@/components/BboxOverlay";
 import { useLocale } from "@/components/LocaleProvider";
 import { ReportTimeline } from "@/components/ReportTimeline";
-import { IssueTypeBadge, PriorityBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
+import {
+  DepartmentBadge,
+  IssueTypeBadge,
+  JurisdictionBadge,
+  PriorityBadge,
+  SeverityBadge,
+  StatusBadge,
+} from "@/components/StatusBadges";
 import {
   Button,
   buttonClasses,
@@ -153,6 +160,10 @@ function ReportDetailsContent() {
           <StatusBadge status={publicReport.status} />
           <SeverityBadge severity={publicReport.severity} source={publicReport.severity_source} />
           {publicReport.priority && <PriorityBadge priority={publicReport.priority} />}
+          {publicReport.jurisdiction && <JurisdictionBadge jurisdiction={publicReport.jurisdiction} />}
+          {publicReport.assigned_department && (
+            <DepartmentBadge department={publicReport.assigned_department} />
+          )}
         </div>
 
         <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-xs text-[var(--fg-muted)]">
@@ -244,6 +255,8 @@ function ReportDetailsContent() {
         <StatusBadge status={report.status} />
         <SeverityBadge severity={report.severity} source={report.severity_source} />
         {report.priority && <PriorityBadge priority={report.priority} />}
+        {report.jurisdiction && <JurisdictionBadge jurisdiction={report.jurisdiction} />}
+        {report.assigned_department && <DepartmentBadge department={report.assigned_department} />}
       </div>
 
       {error && (

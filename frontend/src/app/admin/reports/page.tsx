@@ -18,7 +18,13 @@ import { AdminShell } from "@/components/AdminShell";
 import { useAuth } from "@/components/AuthProvider";
 import { BboxOverlay } from "@/components/BboxOverlay";
 import { ReportTimeline } from "@/components/ReportTimeline";
-import { IssueTypeBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
+import {
+  DepartmentBadge,
+  IssueTypeBadge,
+  JurisdictionBadge,
+  SeverityBadge,
+  StatusBadge,
+} from "@/components/StatusBadges";
 import {
   Button,
   Card,
@@ -437,6 +443,10 @@ function AdminReportsQueueContent() {
                         <IssueTypeBadge issueType={r.issue_type} />
                         <StatusBadge status={r.status} />
                         <SeverityBadge severity={r.severity} source={r.severity_source} />
+                        {r.jurisdiction && <JurisdictionBadge jurisdiction={r.jurisdiction} />}
+                        {r.assigned_department && (
+                          <DepartmentBadge department={r.assigned_department} />
+                        )}
                       </div>
                       <p className="mt-2 line-clamp-2 text-sm text-[var(--fg)]">{r.description}</p>
                       <div className="mt-2 flex items-center justify-between text-xs text-[var(--fg-muted)]">
@@ -507,6 +517,12 @@ function AdminReportsQueueContent() {
                     <IssueTypeBadge issueType={selected.issue_type} />
                     <StatusBadge status={selected.status} />
                     <SeverityBadge severity={selected.severity} source={selected.severity_source} />
+                    {selected.jurisdiction && (
+                      <JurisdictionBadge jurisdiction={selected.jurisdiction} />
+                    )}
+                    {selected.assigned_department && (
+                      <DepartmentBadge department={selected.assigned_department} />
+                    )}
                   </div>
                 </div>
               </CardHeader>

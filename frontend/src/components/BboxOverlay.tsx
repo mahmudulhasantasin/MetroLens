@@ -44,7 +44,7 @@ export function BboxOverlay({
           viewBox={`0 0 ${w} ${h}`}
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
-          aria-label={`${detections.length} pothole detection bounding box overlay`}
+          aria-label={`${detections.length} AI hazard detection bounding box overlay`}
         >
           {detections.map((det, idx) => {
             const bw = Math.max(1, det.bbox.x2 - det.bbox.x1);

@@ -6,10 +6,12 @@ import type {
   AuthVerifyResponse,
   CommunityVerificationResponse,
   DuplicateCheckResponse,
+  IssueType,
   MyReportsResponse,
   NotificationItem,
   NotificationsResponse,
   PotholeDetectionResponse,
+  PublicConfigResponse,
   PublicReportItem,
   PublicReportsResponse,
   PublicStatsResponse,
@@ -123,6 +125,13 @@ export const apiClient = {
     });
   },
 
+  getConfig() {
+    return requestJson<PublicConfigResponse>("/api/v1/config", {
+      method: "GET",
+      timeoutMs: 15000,
+    });
+  },
+
   verifyAuth(token: string) {
     return requestJson<AuthVerifyResponse>("/api/v1/auth/verify", {
       method: "POST",
@@ -221,10 +230,11 @@ export const apiClient = {
     });
   },
 
-  detectPotholes(token: string, file: File) {
+  detectPotholes(token: string, file: File, issueType: IssueType = "pothole") {
     const form = new FormData();
     form.append("file", file);
-    return requestJson<PotholeDetectionResponse>("/api/v1/detection/potholes", {
+    form.append("issue_type", issueType);
+    return requestJson<PotholeDetectionResponse>("/api/v1/detection/screen", {
       method: "POST",
       token,
       body: form,

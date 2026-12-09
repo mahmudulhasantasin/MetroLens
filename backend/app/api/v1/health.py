@@ -19,15 +19,26 @@ def health_check() -> dict[str, str]:
 
 def _readiness_payload(settings: Settings, detector: PotholeDetector) -> tuple[int, dict]:
     db_ok = check_db_health()
-    model_ok = detector.is_loaded
-    ready = db_ok and model_ok
+    onnx_ok = detector.is_loaded
+    llm_ok = bool(settings.gemini_api_key.strip())
+    detector_ready = getattr(detector, "is_ready", onnx_ok)
+    ready = db_ok and detector_ready
     code = status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE
+    active_model = settings.gemini_model if (settings.detection_provider != "onnx" and llm_ok) else settings.model_name
+    active_version = (
+        f"google/{settings.gemini_model}"
+        if (settings.detection_provider != "onnx" and llm_ok)
+        else settings.model_version
+    )
     return code, {
         "status": "ready" if ready else "not_ready",
         "database": "connected" if db_ok else "unavailable",
-        "model_loaded": model_ok,
-        "model_name": settings.model_name,
-        "model_version": settings.model_version,
+        "detection_provider": settings.detection_provider,
+        "llm_configured": llm_ok,
+        "model_loaded": bool(detector_ready),
+        "onnx_loaded": onnx_ok,
+        "model_name": active_model,
+        "model_version": active_version,
     }
 
 

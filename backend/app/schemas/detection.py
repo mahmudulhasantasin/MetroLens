@@ -24,11 +24,14 @@ class DetectionItem(BaseModel):
 class PotholeDetectionResponse(BaseModel):
     success: bool = True
     detection_log_id: uuid.UUID
+    provider: Literal["onnx", "gemini"] = "onnx"
     model: str
     model_version: str
     inference_time_ms: int = Field(ge=0)
     image_width: int = Field(gt=0)
     image_height: int = Field(gt=0)
+    suggested_issue_type: str | None = None
+    advisory_summary: str | None = None
     heuristic_severity: Literal["low", "medium", "high"] | None = None
     severity_note: str = (
         "Heuristic estimate based on detected bounding-box area ratio, not an AI severity prediction."
