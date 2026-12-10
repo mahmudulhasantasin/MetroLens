@@ -1141,3 +1141,69 @@ def test_public_config_endpoint_reflects_ai_screening_flag(
     assert res_on.status_code == 200
     assert res_on.json() == {"ai_screening_enabled": True}
     get_settings.cache_clear()
+
+
+def test_contribution_points_come_only_from_real_activity(api_ctx: ApiTestContext) -> None:
+    img = _jpeg_bytes()
+
+    citizen = AuthenticatedUser(api_ctx.citizen_id, "c1@test.local", "Citizen One", "citizen")
+    other = AuthenticatedUser(api_ctx.other_citizen_id, "c2@test.local", "Citizen Two", "citizen")
+    admin = AuthenticatedUser(api_ctx.admin_id, "admin@test.local", "Admin", "admin")
+
+    api_ctx.set_actor(citizen)
+    empty = api_ctx.client.get("/api/v1/me/contributions")
+    assert empty.status_code == 200
+    empty_json = empty.json()
+    assert empty_json["points"] == 0
+    assert empty_json["level"]["code"] == "new_voice"
+    assert empty_json["progress_pct"] == 0
+    assert empty_json["award_rules"] == {"submitted": 10, "verified": 25, "confirmation": 5}
+    assert all(not badge["earned"] for badge in empty_json["badges"])
+
+    created = api_ctx.client.post(
+        "/api/v1/reports",
+        files={"file": ("waste.jpg", img, "image/jpeg")},
+        data={
+            "issue_type": "garbage",
+            "description": "Overflowing bin blocking the footpath.",
+            "latitude": "23.7808",
+            "longitude": "90.4071",
+            "location_source": "manual",
+            "severity": "medium",
+            "severity_source": "user_provided",
+        },
+    )
+    assert created.status_code == 201
+    report_id = created.json()["id"]
+
+    after_submit = api_ctx.client.get("/api/v1/me/contributions").json()
+    assert after_submit["points"] == 10
+    assert after_submit["breakdown"][0]["count"] == 1
+    assert after_submit["badges"][0]["code"] == "first_report"
+    assert after_submit["badges"][0]["earned"] is True
+
+    # Civil servant verification adds the quality bonus.
+    api_ctx.set_actor(admin)
+    verified = api_ctx.client.patch(
+        f"/api/v1/admin/reports/{report_id}/status",
+        json={"status": "verified", "admin_notes": "Confirmed waste pile."},
+    )
+    assert verified.status_code == 200
+
+    api_ctx.set_actor(citizen)
+    after_verify = api_ctx.client.get("/api/v1/me/contributions").json()
+    assert after_verify["points"] == 35
+    assert after_verify["breakdown"][1]["count"] == 1
+
+    # A citizen confirming their own report must not earn confirmation points.
+    own_confirm = api_ctx.client.post(f"/api/v1/reports/{report_id}/verify")
+    assert own_confirm.status_code == 200
+    still_35 = api_ctx.client.get("/api/v1/me/contributions").json()
+    assert still_35["points"] == 35
+
+    # Another citizen's confirmation does earn points for that citizen.
+    api_ctx.set_actor(other)
+    api_ctx.client.post(f"/api/v1/reports/{report_id}/verify")
+    other_points = api_ctx.client.get("/api/v1/me/contributions").json()
+    assert other_points["points"] == 5
+    assert other_points["breakdown"][2]["count"] == 1

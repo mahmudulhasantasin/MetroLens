@@ -12,13 +12,12 @@ export function FooterText() {
         <div className="sm:col-span-2">
           <p className="text-[15px] font-extrabold tracking-[0.1em] uppercase">MetroLens</p>
           <p className="mt-2 max-w-[36ch] text-[12px] leading-relaxed opacity-70">
-            A moderated public record of Dhaka&rsquo;s road and civic hazards. Verified entries only;
-            private evidence and reporter identities stay private.
+            {t.chrome.footerBody}
           </p>
         </div>
 
         <div>
-          <p className="dateline opacity-55">The record</p>
+          <p className="dateline opacity-55">{t.chrome.footerRecord}</p>
           <ul className="mt-3 space-y-2 text-[12px]">
             <li>
               <Link href="/map" className="opacity-80 underline-offset-4 hover:underline hover:opacity-100">
@@ -39,11 +38,11 @@ export function FooterText() {
         </div>
 
         <div>
-          <p className="dateline opacity-55">Disclosures</p>
+          <p className="dateline opacity-55">{t.chrome.footerDisclosures}</p>
           <ul className="mt-3 space-y-2 text-[12px] leading-relaxed opacity-75">
-            <li>Department assignments are rule-based proposals, not government dispatch.</li>
-            <li>Bounding-box severity is a heuristic estimate, never an AI prediction.</li>
-            <li>Photos submitted for screening may be processed by the Google Gemini API.</li>
+            <li>{t.chrome.footerDisclosure1}</li>
+            <li>{t.chrome.footerDisclosure2}</li>
+            <li>{t.chrome.footerDisclosure3}</li>
           </ul>
         </div>
       </div>

@@ -118,7 +118,10 @@ def get_current_user(
 
     email = payload.get("email")
     user_meta = payload.get("user_metadata") or {}
-    full_name = user_meta.get("full_name") if isinstance(user_meta, dict) else None
+    full_name = None
+    if isinstance(user_meta, dict):
+        # Google/OAuth identities expose "name"; email sign-ups use "full_name".
+        full_name = user_meta.get("full_name") or user_meta.get("name")
     profile = ensure_profile(db, user_id, email, full_name)
 
     return AuthenticatedUser(

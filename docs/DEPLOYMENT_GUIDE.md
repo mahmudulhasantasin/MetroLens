@@ -71,3 +71,4 @@ ORT_INTRA_OP_THREADS=1
 2. Set Vercel `NEXT_PUBLIC_API_BASE_URL` to the live `https://<service>.onrender.com` URL.
 3. Verify `GET /health` and `GET /ready` return `200 OK`, and verify real pothole inference + report upload end-to-end on the deployed URL.
 4. Confirm browser network/JS bundles contain zero `SUPABASE_SERVICE_ROLE_KEY` or `DATABASE_URL` values.
+5. **Google sign-in (optional but enabled in the UI)**: In Supabase Dashboard → `Authentication → Providers → Google`, add a Google Cloud OAuth Client ID/Secret. Then add redirect URLs under `Authentication → URL Configuration`: `http://localhost:3000/auth/callback` and `https://<your-vercel-domain>/auth/callback`. The browser only receives `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`; the OAuth secret never reaches the frontend or FastAPI.

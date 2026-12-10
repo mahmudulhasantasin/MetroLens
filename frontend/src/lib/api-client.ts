@@ -5,6 +5,7 @@ import type {
   AreaHealthResponse,
   AuthVerifyResponse,
   CommunityVerificationResponse,
+  ContributionSummary,
   DuplicateCheckResponse,
   IssueType,
   MyReportsResponse,
@@ -263,6 +264,13 @@ export const apiClient = {
     if (params.page_size) qs.set("page_size", String(params.page_size));
     const q = qs.toString();
     return requestJson<MyReportsResponse>(`/api/v1/reports/me${q ? `?${q}` : ""}`, {
+      method: "GET",
+      token,
+    });
+  },
+
+  getMyContributions(token: string) {
+    return requestJson<ContributionSummary>("/api/v1/me/contributions", {
       method: "GET",
       token,
     });

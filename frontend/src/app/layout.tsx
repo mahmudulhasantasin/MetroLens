@@ -10,6 +10,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { FooterText } from "@/components/FooterText";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { Navbar } from "@/components/Navbar";
+import { SkipLink } from "@/components/SkipLink";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -72,9 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <LocaleProvider>
             <ToastProvider>
               <AuthProvider>
-                <a href="#main" className="skip-link">
-                  Skip to content
-                </a>
+                <SkipLink />
                 <Navbar />
                 <main
                   id="main"

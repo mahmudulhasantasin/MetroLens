@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Award,
   Camera,
   Check,
   CheckCircle2,
@@ -148,6 +149,7 @@ function NewReportContent() {
   const [aiScreeningEnabled, setAiScreeningEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedReport, setSubmittedReport] = useState<ReportDetail | null>(null);
+  const [awardedPoints, setAwardedPoints] = useState<number | null>(null);
 
   const previewUrlRef = useRef<string | null>(null);
 
@@ -330,6 +332,10 @@ function NewReportContent() {
         title: t.reportNew.submittedToastTitle,
         description: formatTrackingId(created.id),
       });
+      void apiClient
+        .getMyContributions(token)
+        .then((res) => setAwardedPoints(res.award_rules.submitted ?? null))
+        .catch(() => setAwardedPoints(null));
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.reportNew.submitFailedError);
@@ -357,6 +363,7 @@ function NewReportContent() {
     setPendingNearbyCount(0);
     setError(null);
     setSubmittedReport(null);
+    setAwardedPoints(null);
   };
 
   const copyTrackingId = async (text: string) => {
@@ -386,6 +393,12 @@ function NewReportContent() {
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
                   {t.reportNew.submittedSubheading}
                 </p>
+                {awardedPoints !== null && (
+                  <p className="mt-3 inline-flex items-center gap-1.5 border border-[var(--verified)] bg-[var(--verified-wash)] px-2.5 py-1 text-[12px] font-semibold text-[var(--verified)]">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    +{awardedPoints} {t.contributions.pointsSuffix} · {t.contributions.toastTitle}
+                  </p>
+                )}
               </div>
             </div>
 

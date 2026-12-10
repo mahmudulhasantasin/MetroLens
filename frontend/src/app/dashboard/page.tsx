@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Compass, MapPin, Navigation, PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ContributionsCard } from "@/components/ContributionsCard";
 import { useLocale } from "@/components/LocaleProvider";
 import { IssueTypeBadge, SeverityBadge, StatusBadge } from "@/components/StatusBadges";
 import {
@@ -230,6 +231,8 @@ function DashboardContent() {
           </div>
         </section>
       )}
+
+      {token && <ContributionsCard token={token} />}
 
       <div className="grid gap-8 lg:grid-cols-3">
         <section aria-labelledby="recent-heading" className="lg:col-span-2">

@@ -75,6 +75,10 @@ export interface TranslationBundle {
     confirmEmailNotice: string;
     registrationFailed: string;
     alreadyRegistered: string;
+    continueWithGoogle: string;
+    orDivider: string;
+    googleRedirecting: string;
+    googleFailed: string;
   };
   categories: Record<IssueType, string>;
   categoryDescriptions: Record<IssueType, string>;
@@ -87,6 +91,11 @@ export interface TranslationBundle {
     mapView: string;
     listView: string;
     searchPlaceholder: string;
+    searchLabel: string;
+    filterCategory: string;
+    filterStatus: string;
+    filterSeverity: string;
+    resetFilters: string;
     allCategories: string;
     allPublicStatuses: string;
     allSeverities: string;
@@ -96,6 +105,40 @@ export interface TranslationBundle {
     rulePriorityTitle: string;
     areaHealthTitle: string;
     areaHealthEmpty: string;
+    loadingMap: string;
+    loadingHazards: string;
+    noHazardsTitle: string;
+    noHazardsDescription: string;
+    publicHazardDetail: string;
+    selectedDetailsAria: string;
+    areaHealthMethodology: string;
+    highSeverity: string;
+    legendVerified: string;
+    loadFailed: string;
+    areaHealthUnavailable: string;
+    communityConfirmedToast: string;
+    communityRemovedToast: string;
+    communityFailedToast: string;
+  };
+  chrome: {
+    skipToContent: string;
+    location: string;
+    verifiedOnly: string;
+    accessControl: string;
+    signInRequired: string;
+    signInDescription: string;
+    signIn: string;
+    createAccount: string;
+    reportsGateDescription: string;
+    moderatorRequired: string;
+    moderatorDescription: string;
+    returnToDashboard: string;
+    footerBody: string;
+    footerRecord: string;
+    footerDisclosures: string;
+    footerDisclosure1: string;
+    footerDisclosure2: string;
+    footerDisclosure3: string;
   };
   reportNew: {
     title: string;
@@ -212,6 +255,25 @@ export interface TranslationBundle {
     kmAway: string;
     openFullMap: string;
   };
+  contributions: {
+    title: string;
+    subtitle: string;
+    points: string;
+    pointsNote: string;
+    level: string;
+    nextLevel: string;
+    maxLevel: string;
+    progress: string;
+    breakdownTitle: string;
+    badgesTitle: string;
+    earned: string;
+    locked: string;
+    pointsSuffix: string;
+    toastTitle: string;
+    toastBody: string;
+    dashboardCta: string;
+    signInNote: string;
+  };
   reportDetail: {
     publicBadge: string;
     publicNotice: string;
@@ -228,6 +290,10 @@ export interface TranslationBundle {
     title: string;
     subtitle: string;
     searchPlaceholder: string;
+    searchLabel: string;
+    filterCategory: string;
+    filterStatus: string;
+    allStatuses: string;
   };
   footer: string;
 }
@@ -318,6 +384,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       confirmEmailNotice: "Account created! Please check your email to confirm your address before signing in.",
       registrationFailed: "Registration failed.",
       alreadyRegistered: "Already registered?",
+      continueWithGoogle: "Continue with Google",
+      orDivider: "or",
+      googleRedirecting: "Opening Google…",
+      googleFailed: "Could not start Google sign-in. Please try again.",
     },
     categories: {
       pothole: "Pothole / Road Damage",
@@ -364,6 +434,11 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       mapView: "Map",
       listView: "List",
       searchPlaceholder: "Search area or hazard description...",
+      searchLabel: "Search public hazards",
+      filterCategory: "Filter by issue category",
+      filterStatus: "Filter by public status",
+      filterSeverity: "Filter by severity",
+      resetFilters: "Reset Filters",
       allCategories: "All Categories",
       allPublicStatuses: "All Public Statuses",
       allSeverities: "All Severities",
@@ -373,6 +448,44 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       rulePriorityTitle: "Rule-Based Priority (Not AI)",
       areaHealthTitle: "Area Health Overview",
       areaHealthEmpty: "No approved area-level reports available yet.",
+      loadingMap: "Loading OpenStreetMap.",
+      loadingHazards: "Loading approved public hazards…",
+      noHazardsTitle: "No approved public hazards match these filters",
+      noHazardsDescription:
+        "Only moderator-verified, in-progress, and resolved hazards appear here.",
+      publicHazardDetail: "Public hazard detail",
+      selectedDetailsAria: "Selected hazard details",
+      areaHealthMethodology:
+        "Transparent aggregate indicator computed from moderator-approved public reports per area. It is not an official municipal rating.",
+      highSeverity: "High severity",
+      legendVerified: "Verified · coloured by category",
+      loadFailed: "Failed to load public hazards.",
+      areaHealthUnavailable: "Area health unavailable.",
+      communityConfirmedToast: "Community confirmation recorded.",
+      communityRemovedToast: "Community confirmation removed.",
+      communityFailedToast: "Could not update community confirmation.",
+    },
+    chrome: {
+      skipToContent: "Skip to content",
+      location: "Dhaka",
+      verifiedOnly: "Verified reports only · Moderated record",
+      accessControl: "MetroLens · Access control",
+      signInRequired: "Sign in required",
+      signInDescription: "Sign in with your MetroLens account to continue.",
+      signIn: "Sign In",
+      createAccount: "Create Account",
+      reportsGateDescription: "Sign in to view and filter your submitted hazard reports.",
+      moderatorRequired: "Moderator access required",
+      moderatorDescription:
+        "This workspace is restricted to verified civic moderators. Citizen accounts can still report hazards and follow the public record.",
+      returnToDashboard: "Return to Citizen Dashboard",
+      footerBody:
+        "A moderated public record of Dhaka’s road and civic hazards. Verified entries only; private evidence and reporter identities stay private.",
+      footerRecord: "The record",
+      footerDisclosures: "Disclosures",
+      footerDisclosure1: "Department assignments are rule-based proposals, not government dispatch.",
+      footerDisclosure2: "Bounding-box severity is a heuristic estimate, never an AI prediction.",
+      footerDisclosure3: "Photos submitted for screening may be processed by the Google Gemini API.",
     },
     reportNew: {
       title: "Submit Civic Hazard Report",
@@ -495,6 +608,25 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       kmAway: "km away",
       openFullMap: "Open Full Public Map",
     },
+    contributions: {
+      title: "Civic Points",
+      subtitle: "Recognition for real reports and community confirmations — never for page visits.",
+      points: "Points",
+      pointsNote: "Derived from your verified platform activity.",
+      level: "Level",
+      nextLevel: "Next",
+      maxLevel: "Highest level reached",
+      progress: "Progress",
+      breakdownTitle: "How your points add up",
+      badgesTitle: "Badges",
+      earned: "Earned",
+      locked: "Locked",
+      pointsSuffix: "pts",
+      toastTitle: "Civic points updated",
+      toastBody: "Thanks for keeping the record accurate.",
+      dashboardCta: "View your contributions",
+      signInNote: "Sign in to see your civic points and badges.",
+    },
     reportDetail: {
       publicBadge: "Public Verified Record",
       publicNotice:
@@ -512,6 +644,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       title: "My Reports",
       subtitle: "Search, filter, and inspect timelines for every hazard report you have submitted.",
       searchPlaceholder: "Search description or area...",
+      searchLabel: "Search my reports",
+      filterCategory: "Filter my reports by category",
+      filterStatus: "Filter my reports by status",
+      allStatuses: "All statuses",
     },
     footer:
       "MetroLens · Dhaka Civic Reporting · Map tiles © OpenStreetMap contributors · Boundaries © OCHA COD-AB (CC BY) · Photos may be processed by Google Gemini API",
@@ -601,6 +737,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       confirmEmailNotice: "অ্যাকাউন্ট তৈরি হয়েছে! সাইন ইন করার আগে আপনার ইমেইল যাচাই করুন।",
       registrationFailed: "নিবন্ধন ব্যর্থ হয়েছে।",
       alreadyRegistered: "আগে থেকেই নিবন্ধিত?",
+      continueWithGoogle: "Google দিয়ে চালিয়ে যান",
+      orDivider: "অথবা",
+      googleRedirecting: "Google খুলছে…",
+      googleFailed: "Google সাইন-ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
     },
     categories: {
       pothole: "গর্ত / রাস্তার ক্ষতি",
@@ -655,7 +795,50 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       signInToConfirm: "নিশ্চিত করতে সাইন ইন করুন",
       rulePriorityTitle: "নিয়ম-ভিত্তিক অগ্রাধিকার (AI নয়)",
       areaHealthTitle: "এলাকাভিত্তিক সূচক সারসংক্ষেপ",
+      searchLabel: "পাবলিক সমস্যা খুঁজুন",
+      filterCategory: "ক্যাটাগরি অনুযায়ী ফিল্টার",
+      filterStatus: "পাবলিক অবস্থা অনুযায়ী ফিল্টার",
+      filterSeverity: "তীব্রতা অনুযায়ী ফিল্টার",
+      resetFilters: "ফিল্টার রিসেট",
       areaHealthEmpty: "এখনও অনুমোদিত এলাকাভিত্তিক ডেটা নেই।",
+      loadingMap: "OpenStreetMap লোড হচ্ছে।",
+      loadingHazards: "অনুমোদিত পাবলিক সমস্যা লোড হচ্ছে…",
+      noHazardsTitle: "এই ফিল্টারে কোনো অনুমোদিত পাবলিক সমস্যা নেই",
+      noHazardsDescription:
+        "শুধুমাত্র মডারেটর-যাচাইকৃত, চলমান ও সমাধানকৃত সমস্যা এখানে দেখা যায়।",
+      publicHazardDetail: "পাবলিক সমস্যার বিবরণ",
+      selectedDetailsAria: "নির্বাচিত সমস্যার বিবরণ",
+      areaHealthMethodology:
+        "মডারেটর-অনুমোদিত পাবলিক রিপোর্ট থেকে এলাকাভিত্তিক স্বচ্ছ সূচক। এটি কোনো সরকারি অবকাঠামো রেটিং নয়।",
+      highSeverity: "উচ্চ তীব্রতা",
+      legendVerified: "যাচাইকৃত · ক্যাটাগরি অনুযায়ী রঙ",
+      loadFailed: "পাবলিক সমস্যা লোড করা যায়নি।",
+      areaHealthUnavailable: "এলাকাভিত্তিক স্বাস্থ্য সূচক পাওয়া যাচ্ছে না।",
+      communityConfirmedToast: "কমিউনিটি কনফার্মেশন রেকর্ড হয়েছে।",
+      communityRemovedToast: "কমিউনিটি কনফার্মেশন সরানো হয়েছে।",
+      communityFailedToast: "কমিউনিটি কনফার্মেশন আপডেট করা যায়নি।",
+    },
+    chrome: {
+      skipToContent: "মূল কনটেন্টে যান",
+      location: "ঢাকা",
+      verifiedOnly: "শুধু যাচাইকৃত রিপোর্ট · মডারেটেড রেকর্ড",
+      accessControl: "MetroLens · অ্যাক্সেস নিয়ন্ত্রণ",
+      signInRequired: "সাইন ইন প্রয়োজন",
+      signInDescription: "চালিয়ে যেতে আপনার MetroLens অ্যাকাউন্টে সাইন ইন করুন।",
+      signIn: "সাইন ইন",
+      createAccount: "অ্যাকাউন্ট তৈরি করুন",
+      reportsGateDescription: "আপনার জমা দেওয়া রিপোর্ট দেখতে ও ফিল্টার করতে সাইন ইন করুন।",
+      moderatorRequired: "মডারেটর অ্যাক্সেস প্রয়োজন",
+      moderatorDescription:
+        "এই ওয়ার্কস্পেস শুধু যাচাইকৃত নাগরিক মডারেটরদের জন্য। নাগরিক অ্যাকাউন্ট থেকেও সমস্যা রিপোর্ট করা ও পাবলিক রেকর্ড দেখা যাবে।",
+      returnToDashboard: "নাগরিক ড্যাশবোর্ডে ফিরুন",
+      footerBody:
+        "ঢাকার সড়ক ও নাগরিক সমস্যার একটি মডারেটেড পাবলিক রেকর্ড। শুধু যাচাইকৃত তথ্য; ব্যক্তিগত প্রমাণ ও রিপোর্টারের পরিচয় গোপন থাকে।",
+      footerRecord: "রেকর্ড",
+      footerDisclosures: "স্বচ্ছতা",
+      footerDisclosure1: "বিভাগ নির্ধারণ নিয়ম-ভিত্তিক প্রস্তাব, সরকারি ডিসপ্যাচ নয়।",
+      footerDisclosure2: "বাউন্ডিং-বক্স তীব্রতা একটি অনুমান, কখনোই AI পূর্বাভাস নয়।",
+      footerDisclosure3: "যাচাইয়ের জন্য পাঠানো ছবি Google Gemini API দ্বারা প্রক্রিয়াজাত হতে পারে।",
     },
     reportNew: {
       title: "নাগরিক সমস্যা রিপোর্ট করুন",
@@ -777,6 +960,25 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       kmAway: "কিমি দূরে",
       openFullMap: "সম্পূর্ণ পাবলিক ম্যাপ খুলুন",
     },
+    contributions: {
+      title: "নাগরিক পয়েন্ট",
+      subtitle: "বাস্তব রিপোর্ট ও কমিউনিটি কনফার্মেশনের স্বীকৃতি — পেজ ভিজিটের জন্য নয়।",
+      points: "পয়েন্ট",
+      pointsNote: "আপনার যাচাইকৃত প্ল্যাটফর্ম কার্যক্রম থেকে হিসাব করা।",
+      level: "লেভেল",
+      nextLevel: "পরবর্তী",
+      maxLevel: "সর্বোচ্চ লেভেলে পৌঁছেছেন",
+      progress: "অগ্রগতি",
+      breakdownTitle: "পয়েন্ট কীভাবে যোগ হচ্ছে",
+      badgesTitle: "ব্যাজ",
+      earned: "অর্জিত",
+      locked: "লক করা",
+      pointsSuffix: "পয়েন্ট",
+      toastTitle: "নাগরিক পয়েন্ট আপডেট হয়েছে",
+      toastBody: "রেকর্ডটি নির্ভুল রাখার জন্য ধন্যবাদ।",
+      dashboardCta: "আপনার অবদান দেখুন",
+      signInNote: "নাগরিক পয়েন্ট ও ব্যাজ দেখতে সাইন ইন করুন।",
+    },
     reportDetail: {
       publicBadge: "পাবলিক যাচাইকৃত তথ্য",
       publicNotice:
@@ -792,6 +994,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     },
     myReports: {
       title: "আমার রিপোর্টসমূহ",
+      searchLabel: "আমার রিপোর্ট খুঁজুন",
+      filterCategory: "ক্যাটাগরি অনুযায়ী আমার রিপোর্ট ফিল্টার",
+      filterStatus: "অবস্থা অনুযায়ী আমার রিপোর্ট ফিল্টার",
+      allStatuses: "সব অবস্থা",
       subtitle: "আপনার সব রিপোর্ট খুঁজুন, ফিল্টার করুন এবং টাইমলাইন দেখুন।",
       searchPlaceholder: "বিবরণ বা এলাকা দিয়ে খুঁজুন...",
     },

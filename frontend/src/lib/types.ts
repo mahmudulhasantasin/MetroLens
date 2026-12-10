@@ -277,3 +277,41 @@ export interface AdminAnalyticsResponse {
   };
   daily_counts: Array<{ date: string; count: number }>;
 }
+
+export interface ContributionBreakdownItem {
+  key: "submitted" | "verified" | "confirmations" | string;
+  label_en: string;
+  label_bn: string;
+  count: number;
+  points_each: number;
+  points: number;
+}
+
+export interface ContributionBadge {
+  code: string;
+  label_en: string;
+  label_bn: string;
+  description_en: string;
+  description_bn: string;
+  earned: boolean;
+}
+
+export interface ContributionLevel {
+  code: string;
+  label_en: string;
+  label_bn: string;
+  min_points: number;
+}
+
+export interface ContributionSummary {
+  points: number;
+  level: ContributionLevel;
+  next_level: ContributionLevel | null;
+  points_to_next_level: number | null;
+  progress_pct: number;
+  breakdown: ContributionBreakdownItem[];
+  badges: ContributionBadge[];
+  award_rules: Record<string, number>;
+  disclaimer_en: string;
+  disclaimer_bn: string;
+}

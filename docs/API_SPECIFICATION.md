@@ -218,6 +218,37 @@ Interactive OpenAPI docs: `/docs` (Swagger UI) and `/openapi.json` (enabled in d
 
 ---
 
+## 7.1 Citizen Civic Points (Recognition Only)
+
+### `GET /api/v1/me/contributions`
+- **Auth**: Bearer JWT required (own profile only; no user id parameter exists)
+- **Computation**: Derived at request time from real rows — no points table, no client input.
+  - `submitted` = own reports with `status != 'rejected'` × `10`
+  - `verified` = own reports with `status IN ('verified','in_progress','resolved')` × `25`
+  - `confirmations` = `report_verifications` rows the caller cast on **another citizen's** report × `5` (self-confirmation earns nothing)
+- **Response (`200 OK`)**: `ContributionSummary`
+  ```json
+  {
+    "points": 35,
+    "level": { "code": "new_voice", "label_en": "New Voice", "label_bn": "নতুন কণ্ঠ", "min_points": 0 },
+    "next_level": { "code": "street_scout", "label_en": "Street Scout", "label_bn": "পথ-পর্যবেক্ষক", "min_points": 50 },
+    "points_to_next_level": 15,
+    "progress_pct": 70,
+    "breakdown": [
+      { "key": "submitted", "label_en": "Hazard reports submitted", "label_bn": "জমা দেওয়া সমস্যা রিপোর্ট", "count": 1, "points_each": 10, "points": 10 },
+      { "key": "verified", "label_en": "Reports verified or actioned", "label_bn": "যাচাই বা পদক্ষেপ নেওয়া রিপোর্ট", "count": 1, "points_each": 25, "points": 25 },
+      { "key": "confirmations", "label_en": "Community confirmations", "label_bn": "কমিউনিটি কনফার্মেশন", "count": 0, "points_each": 5, "points": 0 }
+    ],
+    "badges": [{ "code": "first_report", "label_en": "First Record", "label_bn": "প্রথম রেকর্ড", "earned": true, "description_en": "Submit your first civic hazard report.", "description_bn": "প্রথম নাগরিক সমস্যা রিপোর্ট জমা দিন।" }],
+    "award_rules": { "submitted": 10, "verified": 25, "confirmation": 5 },
+    "disclaimer_en": "…",
+    "disclaimer_bn": "…"
+  }
+  ```
+- **Privacy**: The response never includes reporter identity, photo paths, or any other citizen's data, and it is not exposed publicly — there is no leaderboard endpoint by design.
+
+---
+
 ## 8. Admin Endpoints
 
 ### `GET /api/v1/admin/reports`

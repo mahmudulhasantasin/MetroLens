@@ -87,7 +87,7 @@ function MyReportsContent() {
       <div className="grid border border-[var(--rule)] bg-[var(--sheet)] sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative border-b border-[var(--rule)] lg:col-span-2 lg:border-r lg:border-b-0">
           <label htmlFor="reports-search" className="sr-only">
-            Search my reports
+            {t.myReports.searchLabel}
           </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-3)]"
@@ -104,7 +104,7 @@ function MyReportsContent() {
         </div>
         <div className="border-b border-[var(--rule)] sm:border-r sm:border-b-0">
           <label htmlFor="reports-category" className="sr-only">
-            Filter reports by category
+            {t.myReports.filterCategory}
           </label>
           <Select
             id="reports-category"
@@ -125,7 +125,7 @@ function MyReportsContent() {
         </div>
         <div>
           <label htmlFor="reports-status" className="sr-only">
-            Filter reports by status
+            {t.myReports.filterStatus}
           </label>
           <Select
             id="reports-status"
@@ -136,7 +136,7 @@ function MyReportsContent() {
             }}
             className="h-11 rounded-none border-0 bg-transparent px-3 focus-visible:outline-2 focus-visible:-outline-offset-2"
           >
-            <option value="">All Statuses</option>
+            <option value="">{t.myReports.allStatuses}</option>
             <option value="pending">{t.statuses.submitted}</option>
             <option value="under_review">{t.statuses.under_review}</option>
             <option value="verified">{t.statuses.verified}</option>
@@ -284,8 +284,9 @@ function MyReportsContent() {
 }
 
 export default function MyReportsPage() {
+  const { t } = useLocale();
   return (
-    <AuthGate nextPath="/reports" description="Sign in to view and filter your submitted hazard reports.">
+    <AuthGate nextPath="/reports" description={t.chrome.reportsGateDescription}>
       <MyReportsContent />
     </AuthGate>
   );

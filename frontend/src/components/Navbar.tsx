@@ -114,9 +114,9 @@ export function Navbar() {
       <div className="hidden border-b border-black/20 bg-[var(--ink)] text-[var(--paper)] sm:block">
         <div className="mx-auto flex h-8 max-w-[1240px] items-center justify-between gap-4 px-6 lg:px-8">
           <span className="dateline opacity-75" suppressHydrationWarning>
-            {today || "\u00a0"} · Dhaka
+            {today || "\u00a0"} · {t.chrome.location}
           </span>
-          <span className="dateline opacity-75">Verified reports only · Moderated record</span>
+          <span className="dateline opacity-75">{t.chrome.verifiedOnly}</span>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthAside } from "@/components/AuthAside";
 import { useAuth } from "@/components/AuthProvider";
+import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { useLocale } from "@/components/LocaleProvider";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input } from "@/components/ui/Field";
@@ -14,7 +15,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase";
 export default function RegisterPage() {
   const router = useRouter();
   const { refreshAuth } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { pushToast } = useToast();
 
   const [fullName, setFullName] = useState("");
@@ -55,8 +56,10 @@ export default function RegisterPage() {
     <div className="mx-auto my-8 grid w-full max-w-[1080px] gap-10 lg:my-14 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-16">
       <div className="w-full max-w-[420px] border border-[var(--rule-ink)] bg-[var(--sheet)]">
         <div className="flex items-center justify-between gap-3 border-b-2 border-[var(--ink)] px-5 py-2">
-          <span className="dateline text-[var(--ink-3)]">New contributor</span>
-          <span className="dateline text-[var(--press)]">Dhaka</span>
+          <span className="dateline text-[var(--ink-3)]">
+            {locale === "bn" ? "নতুন অবদানকারী" : "New contributor"}
+          </span>
+          <span className="dateline text-[var(--press)]">{t.chrome.location}</span>
         </div>
 
         <div className="px-5 py-6 sm:px-7 sm:py-8">
@@ -83,6 +86,15 @@ export default function RegisterPage() {
               {notice}
             </div>
           )}
+
+          <div className="mt-5">
+            <GoogleAuthButton nextPath="/dashboard" onError={setError} />
+            <div className="my-4 flex items-center gap-3">
+              <span className="h-px flex-1 bg-[var(--rule)]" />
+              <span className="dateline text-[var(--ink-3)]">{t.auth.orDivider}</span>
+              <span className="h-px flex-1 bg-[var(--rule)]" />
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <FormField id="reg-name" label={t.auth.fullName} required>

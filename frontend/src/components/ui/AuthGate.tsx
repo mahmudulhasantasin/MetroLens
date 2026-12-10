@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useLocale } from "@/components/LocaleProvider";
 import { buttonClasses } from "./Button";
 import { Skeleton } from "./Skeleton";
 
@@ -18,11 +19,13 @@ function GateCard({
   icon,
   title,
   description,
+  footer,
   children,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
+  footer: string;
   children: React.ReactNode;
 }) {
   return (
@@ -36,7 +39,7 @@ function GateCard({
       </div>
       <div className="flex items-center gap-2 border-t border-[var(--rule)] px-6 py-2.5 text-[var(--press)] sm:px-8">
         {icon}
-        <span className="dateline text-[var(--ink-3)]">MetroLens · Access control</span>
+        <span className="dateline text-[var(--ink-3)]">{footer}</span>
       </div>
     </div>
   );
@@ -46,9 +49,11 @@ export function AuthGate({
   children,
   requireAdmin = false,
   nextPath,
-  description = "Sign in with your MetroLens account to continue.",
+  description,
 }: AuthGateProps) {
   const { token, profile, loading } = useAuth();
+  const { t } = useLocale();
+  const gateDescription = description ?? t.chrome.signInDescription;
 
   if (loading) {
     return (
@@ -68,14 +73,15 @@ export function AuthGate({
     return (
       <GateCard
         icon={<Lock className="h-4 w-4" aria-hidden="true" />}
-        title="Sign in required"
-        description={description}
+        title={t.chrome.signInRequired}
+        description={gateDescription}
+        footer={t.chrome.accessControl}
       >
         <Link href={loginHref} className={buttonClasses("primary", "md")}>
-          Sign In
+          {t.chrome.signIn}
         </Link>
         <Link href="/register" className={buttonClasses("secondary", "md")}>
-          Create Account
+          {t.chrome.createAccount}
         </Link>
       </GateCard>
     );
@@ -85,14 +91,15 @@ export function AuthGate({
     return (
       <GateCard
         icon={<ShieldAlert className="h-4 w-4" aria-hidden="true" />}
-        title="Moderator access required"
-        description="This workspace is restricted to verified civic moderators. Citizen accounts can still report hazards and follow the public record."
+        title={t.chrome.moderatorRequired}
+        description={t.chrome.moderatorDescription}
+        footer={t.chrome.accessControl}
       >
         <Link href="/dashboard" className={buttonClasses("primary", "md")}>
-          Return to Citizen Dashboard
+          {t.chrome.returnToDashboard}
         </Link>
         <Link href="/map" className={buttonClasses("secondary", "md")}>
-          Open Public Map
+          {t.nav.publicMap}
         </Link>
       </GateCard>
     );

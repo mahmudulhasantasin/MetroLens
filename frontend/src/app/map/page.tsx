@@ -26,13 +26,18 @@ const PublicHazardMap = dynamic(
   () => import("@/components/LeafletMap").then((m) => m.PublicHazardMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-[460px] items-center justify-center border border-[var(--rule-2)] bg-[var(--sheet-deep)] lg:h-[580px]">
-        <span className="dateline text-[var(--ink-3)]">Loading OpenStreetMap…</span>
-      </div>
-    ),
+    loading: () => <MapLoading />,
   }
 );
+
+function MapLoading() {
+  const { t } = useLocale();
+  return (
+    <div className="flex h-[460px] items-center justify-center border border-[var(--rule-2)] bg-[var(--sheet-deep)] lg:h-[580px]">
+      <span className="dateline text-[var(--ink-3)]">{t.map.loadingMap}</span>
+    </div>
+  );
+}
 
 const HEALTH_TONE: Record<string, BadgeTone> = {
   Healthy: "emerald",
@@ -42,7 +47,7 @@ const HEALTH_TONE: Record<string, BadgeTone> = {
 
 export default function PublicMapPage() {
   const { token } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { pushToast } = useToast();
 
   const [reports, setReports] = useState<PublicReportItem[]>([]);
@@ -92,7 +97,7 @@ export default function PublicMapPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load public hazards.");
+        setError(err instanceof Error ? err.message : t.map.loadFailed);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -100,7 +105,7 @@ export default function PublicMapPage() {
     return () => {
       active = false;
     };
-  }, [issueType, statusFilter, severityFilter, searchQuery, reloadTick, token]);
+  }, [issueType, statusFilter, severityFilter, searchQuery, reloadTick, token, t.map.loadFailed]);
 
   useEffect(() => {
     let active = true;
@@ -113,12 +118,12 @@ export default function PublicMapPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setAreaHealthError(err instanceof Error ? err.message : "Area health unavailable.");
+        setAreaHealthError(err instanceof Error ? err.message : t.map.areaHealthUnavailable);
       });
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [reloadTick, t.map.areaHealthUnavailable]);
 
   const handleToggleVerification = async (item: PublicReportItem) => {
     if (!token) return;
@@ -150,13 +155,13 @@ export default function PublicMapPage() {
       pushToast({
         tone: "success",
         title: updated.viewer_verified
-          ? "Community confirmation recorded."
-          : "Community confirmation removed.",
+          ? t.map.communityConfirmedToast
+          : t.map.communityRemovedToast,
       });
     } catch (err) {
       pushToast({
         tone: "error",
-        title: err instanceof Error ? err.message : "Could not update community confirmation.",
+        title: err instanceof Error ? err.message : t.map.communityFailedToast,
       });
     } finally {
       setVerifyingId(null);
@@ -210,7 +215,7 @@ export default function PublicMapPage() {
       <div className="grid border border-[var(--rule)] bg-[var(--sheet)] sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative border-b border-[var(--rule)] sm:col-span-2 sm:border-r lg:border-b-0">
           <label htmlFor="map-search" className="sr-only">
-            Search public hazards
+            {t.map.searchLabel}
           </label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-3)]"
@@ -228,7 +233,7 @@ export default function PublicMapPage() {
 
         <div className="border-b border-[var(--rule)] lg:border-r lg:border-b-0">
           <label htmlFor="map-category" className="sr-only">
-            Filter by issue category
+            {t.map.filterCategory}
           </label>
           <Select
             id="map-category"
@@ -247,7 +252,7 @@ export default function PublicMapPage() {
 
         <div className="border-b border-[var(--rule)] sm:border-r sm:border-b-0">
           <label htmlFor="map-status" className="sr-only">
-            Filter by public status
+            {t.map.filterStatus}
           </label>
           <Select
             id="map-status"
@@ -264,7 +269,7 @@ export default function PublicMapPage() {
 
         <div>
           <label htmlFor="map-severity" className="sr-only">
-            Filter by severity
+            {t.map.filterSeverity}
           </label>
           <Select
             id="map-severity"
@@ -318,12 +323,12 @@ export default function PublicMapPage() {
             </div>
           ) : reports.length === 0 ? (
             <EmptyState
-              title="No approved public hazards match these filters"
-              description="Only moderator-verified, in-progress, and resolved hazards appear here."
+              title={t.map.noHazardsTitle}
+              description={t.map.noHazardsDescription}
               action={
                 hasFilters ? (
                   <Button variant="outline" size="sm" onClick={clearFilters}>
-                    Reset Filters
+                    {t.map.resetFilters}
                   </Button>
                 ) : undefined
               }
@@ -380,12 +385,12 @@ export default function PublicMapPage() {
         </div>
 
         {selected && (
-          <aside aria-label="Selected hazard details">
+          <aside aria-label={t.map.selectedDetailsAria}>
             <div className="sticky top-24 border border-[var(--rule-ink)] bg-[var(--sheet)]">
               <div className="flex items-start justify-between gap-2 border-b-2 border-[var(--ink)] px-4 py-2.5">
                 <div>
                   <span className="dateline text-[var(--press)]">{formatTrackingId(selected.id)}</span>
-                  <h2 className="title-sm mt-1 text-[15px] text-[var(--ink)]">Public hazard detail</h2>
+                  <h2 className="title-sm mt-1 text-[15px] text-[var(--ink)]">{t.map.publicHazardDetail}</h2>
                 </div>
                 <button
                   type="button"
@@ -507,8 +512,12 @@ export default function PublicMapPage() {
         <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--ink-3)]">
           <span>
             {loading
-              ? "Loading approved public hazards…"
-              : `${reports.length} approved public hazard${reports.length === 1 ? "" : "s"}`}
+              ? t.map.loadingHazards
+              : `${reports.length} ${
+                  locale === "bn"
+                    ? "অনুমোদিত পাবলিক সমস্যা"
+                    : `approved public hazard${reports.length === 1 ? "" : "s"}`
+                }`}
           </span>
           {hasFilters && (
             <button
@@ -516,14 +525,14 @@ export default function PublicMapPage() {
               onClick={clearFilters}
               className="font-semibold text-[var(--press)] underline decoration-1 underline-offset-2 hover:text-[var(--press-deep)]"
             >
-              Clear filters
+              {t.map.resetFilters}
             </button>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-[var(--ink-3)]">
           {[
-            { color: "var(--press)", label: "High severity" },
-            { color: "var(--verified)", label: "Resolved" },
+            { color: "var(--press)", label: t.map.highSeverity },
+            { color: "var(--verified)", label: t.statuses.resolved },
           ].map((key) => (
             <span key={key.label} className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2" style={{ backgroundColor: key.color }} aria-hidden="true" />
@@ -540,7 +549,7 @@ export default function PublicMapPage() {
                 />
               ))}
             </span>
-            Verified · coloured by category
+            {t.map.legendVerified}
           </span>
         </div>
       </div>
@@ -552,11 +561,12 @@ export default function PublicMapPage() {
               {t.map.areaHealthTitle}
             </h2>
             <p className="mt-1 max-w-[72ch] text-[12px] leading-relaxed text-[var(--ink-3)]">
-              {areaHealth?.methodology ??
-                "Transparent aggregate indicator computed from moderator-approved public reports per area."}
+              {locale === "bn"
+                ? t.map.areaHealthMethodology
+                : (areaHealth?.methodology ?? t.map.areaHealthMethodology)}
             </p>
           </div>
-          {areaHealth?.disclaimer && (
+          {locale !== "bn" && areaHealth?.disclaimer && (
             <p className="max-w-[38ch] text-[12px] leading-relaxed text-[var(--ink-3)]">
               {areaHealth.disclaimer}
             </p>
