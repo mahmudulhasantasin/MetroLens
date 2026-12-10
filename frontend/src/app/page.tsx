@@ -241,6 +241,33 @@ export default function LandingPage() {
         </aside>
       </section>
 
+      {/* ── Front-page photograph ───────────────────────────── */}
+      <figure className="border border-[var(--rule-ink)] bg-[var(--sheet)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/dhaka-metro-rail.jpg"
+          alt="Dhaka Metro Rail train arriving at Agargaon station platform, MRT Line 6"
+          width={1600}
+          height={1067}
+          loading="lazy"
+          decoding="async"
+          className="block h-[300px] w-full object-cover grayscale sm:h-[380px] lg:h-[420px]"
+          style={{ objectPosition: "50% 62%" }}
+        />
+        <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--rule)] px-3 py-2.5 sm:px-4">
+          <span className="dateline text-[var(--ink-3)]">
+            {locale === "bn"
+              ? "আর্কাইভ ছবি · ঢাকা মেট্রো রেল, এমআরটি লাইন-৬ — আগারগাঁও স্টেশন"
+              : "Archive photograph · Dhaka Metro Rail, MRT Line 6 — Agargaon station"}
+          </span>
+          <span className="dateline text-[var(--ink-3)]">
+            {locale === "bn"
+              ? "ছবি: Wasiul Bahar · Wikimedia Commons · CC BY-SA 4.0"
+              : "Photograph: Wasiul Bahar · Wikimedia Commons · CC BY-SA 4.0"}
+          </span>
+        </figcaption>
+      </figure>
+
       {/* ── Live figures ────────────────────────────────────── */}
       {statsStatus === "loaded" && stats && (
         <section
@@ -314,7 +341,7 @@ export default function LandingPage() {
               )}
             >
               <span className="font-mono text-[12px] font-semibold tracking-[0.1em] text-[var(--press)]">
-                STEP {String(i + 1).padStart(2, "0")}
+                {locale === "bn" ? "ধাপ" : "STEP"} {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="title-sm mt-2 text-[15px] text-[var(--ink)]">{step.title}</h3>
               <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--ink-3)]">{step.desc}</p>

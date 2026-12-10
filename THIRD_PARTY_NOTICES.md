@@ -28,3 +28,9 @@ MetroLens source code is licensed under the **GNU Affero General Public License 
   - Source: [`cod-ab-bgd`](https://data.humdata.org/dataset/cod-ab-bgd) (`bgd_admin_boundaries.geojson.zip`, resource `6f9c8c5c-3388-4813-8b0f-7b53b6f687ad`, dated 2025-12-08).
   - License: Creative Commons Attribution (`CC BY`).
   - Usage: Baked subset (`backend/app/data/dhaka_city_corporations.json`) containing Dhaka North City Corporation (`BGD.003.001.007`) and Dhaka South City Corporation (`BGD.003.001.006`) boundaries for deterministic point-in-polygon jurisdiction labeling.
+
+## 5. Landing Page Photograph
+- **Dhaka Metro Rail (Agargaon station, MRT Line 6)**:
+  - Source: Wikimedia Commons — [`File:Train entering at Agargaon metro station Platform.jpg`](https://commons.wikimedia.org/wiki/File:Train_entering_at_Agargaon_metro_station_Platform.jpg) by **Wasiul Bahar**.
+  - License: Creative Commons Attribution-ShareAlike 4.0 (`CC BY-SA 4.0`).
+  - Usage: Decorative archive photograph on the landing page (`frontend/public/images/dhaka-metro-rail.jpg`, resized to 1600px / recompressed). Caption credit shown beneath the image; this is illustrative photography, not a MetroLens citizen report.
