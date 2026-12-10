@@ -21,6 +21,8 @@
 | Public Area Health Overview (`GET /public/area-health`) | Implemented & Verified | API aggregation test (`pytest`), live `HTTP 200` endpoint + `/map` card rendering |
 | Owner-Scoped In-App Notifications (`GET`, `PATCH /read`, `POST /read-all`) | Implemented & Verified | Transition triggers, `401` unauth guard, `403` cross-user guard, read-all (`pytest`) |
 | Bangla / English UI Switcher (`EN` / `বাংলা`) & Notification Bell | Implemented & Verified | Live browser desktop toggle verification with zero console errors |
+| Civic Points, Levels & Badges (`GET /me/contributions`) | Implemented & Verified | Deterministic scoring from real rows; unit tests + API test for submit / moderator-verify / community-confirmation |
+| Google OAuth Sign-In (`/auth/callback`) | Implemented & Verified | Supabase `signInWithOAuth` + callback session handoff; `tsc`, ESLint and production build clean (requires Google provider enabled in Supabase dashboard) |
 
 ---
 
@@ -42,10 +44,10 @@
 
 ## Latest Test & Build Results
 
-- **Backend Test Suite**: `backend/.venv/Scripts/python.exe -m pytest -v tests/unit tests/api` -> **33 passed, 0 failed** in `7.25s` (SQLite `:memory:` DB with full schema + `FakeStorage` + `FakeDetector` dependency overrides for API integration suite).
+- **Backend Test Suite**: `backend/.venv/Scripts/python.exe -m pytest -v tests/unit tests/api` -> **67 passed, 0 failed** (SQLite `:memory:` DB with full schema + `FakeStorage` + `FakeDetector` dependency overrides for API integration suite).
 - **TypeScript (`tsc`)**: `cd frontend && npx tsc --noEmit` -> **exit 0**.
 - **ESLint**: `cd frontend && npm run lint` (`eslint src`) -> **exit 0** (0 errors, 0 warnings).
-- **Next.js Production Build**: `cd frontend && npx next build --webpack` -> **exit 0**, `11/11` routes compiled *(note: Turbopack worker IPC hits `EACCES 127.0.0.1` in this Windows environment; webpack build succeeded cleanly)*.
+- **Next.js Production Build**: `cd frontend && npx next build --webpack` -> **exit 0**, `12/12` routes compiled (`/`, `/_not-found`, `/admin`, `/admin/reports`, `/auth/callback`, `/dashboard`, `/login`, `/map`, `/register`, `/report/new`, `/reports`, `/reports/[id]`). *(note: Turbopack worker IPC hits `EACCES 127.0.0.1` in this Windows environment; webpack build succeeded cleanly)*
 - **Impeccable Design Audit**: `.\.agents\skills\impeccable\scripts\impeccable.cmd detect --json frontend/src` -> **`[]` (0 findings)**.
 - **Local Server + Browser Verification**: Verified `http://localhost:8000` (`/ready` HTTP `200`, `model_loaded: true`; `/api/v1/public/area-health` HTTP `200`; `/api/v1/notifications` HTTP `401`; `/openapi.json` HTTP `200` with 21 paths) and `http://localhost:3000` (`/` in English & Bangla `বাংলা`, `/map` desktop `1280x800` & mobile `390x844` with zero console errors and zero horizontal overflow).
 
@@ -57,3 +59,7 @@
 2. **Docker Build Untested Locally**: `docker` CLI is unavailable in the local Windows environment, so `backend/Dockerfile` runtime parity on Render Free (`512 MB RAM`, `0.1 CPU`) remains unverified locally until inspected on Render logs.
 3. **In-Memory API Rate Limiting**: `slowapi` uses per-process memory (`--workers 1`), which resets across process restarts or cold sleeps on Render Free.
 4. **No Automated External Dispatch / Multi-Class Vision AI**: AI inference screens potholes only; all severity heuristics (`heuristic_bbox`) and priority scores (`rule_based`) remain advisory and unintegrated with municipal dispatch APIs.
+5. **Google OAuth Requires Dashboard Configuration**: The frontend now offers `Continue with Google`, but the provider must be enabled in Supabase (`Authentication → Providers → Google` with a Google Cloud OAuth client) and `…/auth/callback` must be added to the Supabase redirect allow-list for both `localhost:3000` and the deployed Vercel origin. No secret is stored in the frontend.
+6. **Civic Points Are Recognition Only**: Points/levels/badges are derived at request time from `reports` and `report_verifications` (no new tables, no migration). They are personal progress indicators only — there is deliberately no public leaderboard, no payout, and no government recognition claim.
+7. **Demo Seed Is Explicitly Labelled**: `backend/scripts/seed_demo_reports.py` populates 6 walkthrough rows (3 DNCC + 3 DSCC real coordinates, statuses `verified`/`in_progress`/`resolved`/`pending`). It is dry-run by default, requires `--confirm` to write, prefixes every description with `[DEMO]`, sets no AI flags, and supports `--clean --confirm`. Because live `profiles.id` references `auth.users(id)`, it provisions `demo.citizen@metrolens.app` / `demo.admin@metrolens.app` via the Supabase Admin API and prints one-time random passwords; it never reuses a real citizen account. Leaving the rows in production means showing non-citizen data on the public map, so run `--clean --confirm` after the demo.
+8. **No Admin Account Exists Yet on Live**: live `profiles` currently holds three `citizen` rows and zero `admin`, so `/admin` returns `403` for every login. Promote someone (or use the seeded demo moderator) before demonstrating verification.

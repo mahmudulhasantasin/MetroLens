@@ -141,6 +141,26 @@ out = [f for f in d["features"]
 3. Push → Render + Vercel redeploy → check `/ready` (`llm_configured: true`).
 4. Live smoke: submit 2–3 real reports near the demo venue → confirm DNCC/DSCC badge → admin verify → public map shows them.
 
+### 3.7 Optional: labelled demo rows when there is no time to submit live
+
+If the live map is still empty minutes before presenting, seed the scripted demo rows
+instead of faking anything in the UI:
+
+```bash
+cd backend
+.venv/Scripts/python.exe scripts/seed_demo_reports.py            # dry run: prints the plan only
+.venv/Scripts/python.exe scripts/seed_demo_reports.py --confirm  # writes 6 [DEMO] rows
+.venv/Scripts/python.exe scripts/seed_demo_reports.py --clean --confirm  # remove them after
+```
+
+- 3 real DNCC coordinates (Banani, Uttara, Gulshan) + 3 real DSCC coordinates (Dhanmondi, Motijheel, Lalbagh), verified against the OCHA COD-AB polygons by the script itself.
+- Every row starts with `[DEMO]`, carries an `admin_notes` seed note, and sets **no AI flags** — nothing pretends to be model output or a real citizen submission.
+- Statuses cover `verified` (×3), `in_progress`, `resolved`, plus one `pending` so the moderator queue is not empty.
+- Photos are placeholder object paths, so cards render without an image; do not claim real photo evidence.
+- Re-running is idempotent (fixed ids), and `--clean` deletes only these rows.
+- **Live Supabase needs real auth identities**: `profiles.id` references `auth.users(id)`, so the script provisions `demo.citizen@metrolens.app` and `demo.admin@metrolens.app` through the Supabase Admin API and prints a one-time random password for each. It never borrows a real citizen's account (that would inflate their civic points). Use `--reporter <uuid>` / `--reviewer <uuid>` to reuse existing profiles instead.
+- If the project has no admin yet, the demo moderator account is the quickest way to demo verification; rotate or delete it after the event with `--clean --confirm`.
+
 ---
 
 ## 4. User manual actions (blocking, not code)
