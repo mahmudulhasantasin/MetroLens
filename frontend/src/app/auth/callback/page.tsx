@@ -61,7 +61,7 @@ function CallbackInner() {
         <span className="dateline text-[var(--ink-3)]">
           {bn ? "নিরাপদ সাইন-ইন" : "Secure sign-in"}
         </span>
-        <span className="dateline text-[var(--press)]">OAuth</span>
+        <span className="dateline text-[var(--press)]">AUTH</span>
       </div>
       <div className="px-5 py-7 sm:px-6">
         {failed ? (
@@ -71,8 +71,8 @@ function CallbackInner() {
             </h1>
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
               {bn
-                ? "Google সেশন পাওয়া যায়নি। সাইন-ইন পেজে ফিরে আবার চেষ্টা করুন।"
-                : "The Google session did not arrive. Please return to the sign-in page and try again."}
+                ? "সেশন পাওয়া যায়নি। সাইন-ইন পেজে ফিরে ইমেইল ও পাসওয়ার্ড দিয়ে চেষ্টা করুন।"
+                : "Your session did not arrive. Please return to the sign-in page and sign in with email and password."}
             </p>
             <Link href="/login" className={buttonClasses("primary", "md") + " mt-5"}>
               {bn ? "সাইন-ইনে ফিরুন" : "Back to sign in"}
@@ -85,8 +85,8 @@ function CallbackInner() {
             </h1>
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-3)]">
               {bn
-                ? "MetroLens-এর সাথে আপনার Google অ্যাকাউন্ট যাচাই করা হচ্ছে।"
-                : "Verifying your Google account with MetroLens."}
+                ? "MetroLens-এর সাথে আপনার অ্যাকাউন্ট যাচাই করা হচ্ছে।"
+                : "Verifying your account with MetroLens."}
             </p>
             <Skeleton className="mt-5 h-20 w-full" />
           </>

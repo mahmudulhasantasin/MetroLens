@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthAside } from "@/components/AuthAside";
 import { useAuth } from "@/components/AuthProvider";
-import { GoogleAuthButton } from "@/components/GoogleAuthButton";
 import { useLocale } from "@/components/LocaleProvider";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input } from "@/components/ui/Field";
@@ -86,15 +85,6 @@ export default function RegisterPage() {
               {notice}
             </div>
           )}
-
-          <div className="mt-5">
-            <GoogleAuthButton nextPath="/dashboard" onError={setError} />
-            <div className="my-4 flex items-center gap-3">
-              <span className="h-px flex-1 bg-[var(--rule)]" />
-              <span className="dateline text-[var(--ink-3)]">{t.auth.orDivider}</span>
-              <span className="h-px flex-1 bg-[var(--rule)]" />
-            </div>
-          </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <FormField id="reg-name" label={t.auth.fullName} required>

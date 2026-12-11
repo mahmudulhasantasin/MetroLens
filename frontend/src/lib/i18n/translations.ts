@@ -75,10 +75,15 @@ export interface TranslationBundle {
     confirmEmailNotice: string;
     registrationFailed: string;
     alreadyRegistered: string;
-    continueWithGoogle: string;
     orDivider: string;
-    googleRedirecting: string;
-    googleFailed: string;
+    citizenTab: string;
+    authorityTab: string;
+    citizenAccessLabel: string;
+    authorityAccessLabel: string;
+    authoritySubtitle: string;
+    authorityDemoLogin: string;
+    authorityDemoSigningIn: string;
+    authorityRoleRequired: string;
   };
   categories: Record<IssueType, string>;
   categoryDescriptions: Record<IssueType, string>;
@@ -153,6 +158,17 @@ export interface TranslationBundle {
     manualModePrefix: string;
     manualModeSuffix: string;
     switchCategoryPrefix: string;
+    modeManualLabel: string;
+    modeManualDesc: string;
+    modeAiLabel: string;
+    modeAiDesc: string;
+    aiAutoDetectNotice: string;
+    aiAutoDetectedBadge: string;
+    citizenSelectedBadge: string;
+    aiAutoDetectUnavailable: string;
+    aiAnalyzingPhoto: string;
+    aiDetectedCategoryLabel: string;
+    overrideManually: string;
     photoLabel: string;
     choosePhoto: string;
     takePhoto: string;
@@ -384,10 +400,15 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       confirmEmailNotice: "Account created! Please check your email to confirm your address before signing in.",
       registrationFailed: "Registration failed.",
       alreadyRegistered: "Already registered?",
-      continueWithGoogle: "Continue with Google",
       orDivider: "or",
-      googleRedirecting: "Opening Google…",
-      googleFailed: "Could not start Google sign-in. Please try again.",
+      citizenTab: "Citizen",
+      authorityTab: "Authority",
+      citizenAccessLabel: "Citizen access",
+      authorityAccessLabel: "Authority access",
+      authoritySubtitle: "Sign in with your municipal moderator credentials to verify reports and update status.",
+      authorityDemoLogin: "Demo Authority Login",
+      authorityDemoSigningIn: "Signing in as authority...",
+      authorityRoleRequired: "This account does not have authority (admin) privileges.",
     },
     categories: {
       pothole: "Pothole / Road Damage",
@@ -501,6 +522,17 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       manualModePrefix: "Manual mode:",
       manualModeSuffix: "reports are submitted for human moderator review without AI inference.",
       switchCategoryPrefix: "AI detected a different hazard category:",
+      modeManualLabel: "Citizen selects",
+      modeManualDesc: "Pick the hazard category yourself",
+      modeAiLabel: "AI auto-detect",
+      modeAiDesc: "Upload a photo and let AI detect the hazard",
+      aiAutoDetectNotice: "Attach or capture a photo in step 02 below. AI will inspect the image and select the hazard category automatically.",
+      aiAutoDetectedBadge: "AI-detected",
+      citizenSelectedBadge: "Citizen selected",
+      aiAutoDetectUnavailable: "AI screening is currently disabled on the server. Please select the category manually.",
+      aiAnalyzingPhoto: "Analyzing photo with AI to detect hazard type...",
+      aiDetectedCategoryLabel: "Detected category:",
+      overrideManually: "Change manually",
       photoLabel: "Supporting Photo (JPEG, PNG, WebP ≤ 5 MB)",
       choosePhoto: "Choose road hazard photo",
       takePhoto: "Take Photo with Camera",
@@ -737,10 +769,15 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       confirmEmailNotice: "অ্যাকাউন্ট তৈরি হয়েছে! সাইন ইন করার আগে আপনার ইমেইল যাচাই করুন।",
       registrationFailed: "নিবন্ধন ব্যর্থ হয়েছে।",
       alreadyRegistered: "আগে থেকেই নিবন্ধিত?",
-      continueWithGoogle: "Google দিয়ে চালিয়ে যান",
       orDivider: "অথবা",
-      googleRedirecting: "Google খুলছে…",
-      googleFailed: "Google সাইন-ইন শুরু করা যায়নি। আবার চেষ্টা করুন।",
+      citizenTab: "নাগরিক",
+      authorityTab: "কর্তৃপক্ষ",
+      citizenAccessLabel: "নাগরিক প্রবেশ",
+      authorityAccessLabel: "কর্তৃপক্ষ প্রবেশ",
+      authoritySubtitle: "রিপোর্ট যাচাই ও অবস্থা হালনাগাদ করতে পৌর মডারেটর অ্যাকাউন্ট দিয়ে সাইন ইন করুন।",
+      authorityDemoLogin: "ডেমো কর্তৃপক্ষ লগইন",
+      authorityDemoSigningIn: "কর্তৃপক্ষ হিসেবে সাইন ইন হচ্ছে...",
+      authorityRoleRequired: "এই অ্যাকাউন্টে কর্তৃপক্ষ (অ্যাডমিন) অনুমতি নেই।",
     },
     categories: {
       pothole: "গর্ত / রাস্তার ক্ষতি",
@@ -854,6 +891,17 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       manualModePrefix: "ম্যানুয়াল মোড:",
       manualModeSuffix: "রিপোর্টগুলো AI ছাড়াই মডারেটর পর্যালোচনার জন্য জমা হয়।",
       switchCategoryPrefix: "AI ভিন্ন একটি ক্যাটাগরি শনাক্ত করেছে:",
+      modeManualLabel: "নাগরিক নির্বাচন",
+      modeManualDesc: "নিজেই সমস্যার ধরন বেছে নিন",
+      modeAiLabel: "AI সরাসরি শনাক্ত",
+      modeAiDesc: "ছবি দিলে AI নিজেই ধরন শনাক্ত করবে",
+      aiAutoDetectNotice: "নিচের ০২ নম্বর ধাপে ছবি যুক্ত করুন বা তুলুন। AI ছবিটি বিশ্লেষণ করে স্বয়ংক্রিয়ভাবে সমস্যার ধরন নির্ধারণ করবে।",
+      aiAutoDetectedBadge: "AI শনাক্তকৃত",
+      citizenSelectedBadge: "নাগরিক নির্বাচিত",
+      aiAutoDetectUnavailable: "সার্ভারে AI স্ক্রিনিং বর্তমানে বন্ধ আছে। অনুগ্রহ করে নিজেই ধরন নির্বাচন করুন।",
+      aiAnalyzingPhoto: "সমস্যার ধরন শনাক্ত করতে AI দিয়ে ছবি বিশ্লেষণ হচ্ছে...",
+      aiDetectedCategoryLabel: "শনাক্তকৃত ধরন:",
+      overrideManually: "ম্যানুয়ালি পরিবর্তন করুন",
       photoLabel: "সহায়ক ছবি (JPEG, PNG, WebP ≤ ৫ MB)",
       choosePhoto: "রাস্তার সমস্যার ছবি নির্বাচন করুন",
       takePhoto: "ক্যামেরা দিয়ে ছবি তুলুন",

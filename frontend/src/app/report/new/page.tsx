@@ -128,6 +128,8 @@ function NewReportContent() {
   const { pushToast } = useToast();
 
   const [step, setStep] = useState<"edit" | "preview" | "confirmed">("edit");
+  const [detectionMode, setDetectionMode] = useState<"manual" | "ai">("manual");
+  const [categorySource, setCategorySource] = useState<"citizen" | "ai_detected">("citizen");
   const [issueType, setIssueType] = useState<IssueType>("pothole");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -231,15 +233,23 @@ function NewReportContent() {
     }
     setFile(processed);
     setPreviewUrl(URL.createObjectURL(processed));
+    if (detectionMode === "ai" && aiScreeningEnabled && token) {
+      void runDetection(processed, true);
+    }
   };
 
-  const runDetection = async () => {
-    if (!token || !file) return;
+  const runDetection = async (targetFile?: File, autoApplyCategory = detectionMode === "ai") => {
+    const activeFile = targetFile ?? file;
+    if (!token || !activeFile) return;
     setError(null);
     setDetecting(true);
     try {
-      const res = await apiClient.detectPotholes(token, file, issueType);
+      const res = await apiClient.detectPotholes(token, activeFile, issueType);
       setDetection(res);
+      if (autoApplyCategory && res.suggested_issue_type) {
+        setIssueType(res.suggested_issue_type);
+        setCategorySource("ai_detected");
+      }
       if (res.heuristic_severity) {
         setSeverity(res.heuristic_severity);
         setSeveritySource("heuristic_bbox");
@@ -347,6 +357,8 @@ function NewReportContent() {
   const resetWizard = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setStep("edit");
+    setDetectionMode("manual");
+    setCategorySource("citizen");
     setIssueType("pothole");
     setFile(null);
     setPreviewUrl(null);
@@ -613,59 +625,216 @@ function NewReportContent() {
 
           <div className="space-y-7 px-5 py-5 sm:px-6">
             <section className="space-y-3">
-              <SectionHead index="01" title={t.reportNew.issueCategory} />
-              <div className="grid gap-px border border-[var(--rule)] bg-[var(--rule)] sm:grid-cols-2">
-                {ISSUE_CATEGORIES.map((cat) => {
-                  const selected = issueType === cat.value;
-                  return (
-                    <button
-                      key={cat.value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setIssueType(cat.value)}
+              <SectionHead
+                index="01"
+                title={t.reportNew.issueCategory}
+                note={
+                  categorySource === "ai_detected"
+                    ? t.reportNew.aiAutoDetectedBadge
+                    : t.reportNew.citizenSelectedBadge
+                }
+              />
+
+              <div
+                role="group"
+                aria-label={t.reportNew.issueCategory}
+                className="grid grid-cols-2 border border-[var(--rule-2)] bg-[var(--paper)]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={detectionMode === "manual"}
+                  onClick={() => {
+                    setDetectionMode("manual");
+                    setCategorySource("citizen");
+                  }}
+                  className={cn(
+                    "flex flex-col items-start gap-0.5 px-3.5 py-2.5 text-left transition-colors",
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                    detectionMode === "manual"
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "bg-[var(--sheet)] text-[var(--ink)] hover:bg-[var(--paper)]"
+                  )}
+                >
+                  <span className="flex items-center gap-2 text-[12.5px] font-semibold">
+                    <Check
                       className={cn(
-                        "flex flex-col items-start gap-1 p-3 text-left transition-colors",
-                        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
-                        "last:sm:col-span-2",
-                        selected
-                          ? "bg-[var(--press-wash)]"
-                          : "bg-[var(--sheet)] hover:bg-[var(--paper)]"
+                        "h-3.5 w-3.5",
+                        detectionMode === "manual" ? "text-[var(--press)]" : "opacity-40"
                       )}
-                    >
-                      <span className="flex w-full items-center gap-2">
-                        <span
-                          className={cn(
-                            "flex h-3 w-3 shrink-0 items-center justify-center border",
-                            selected
-                              ? "border-[var(--press)] bg-[var(--press)] text-white"
-                              : "border-[var(--rule-2)]"
-                          )}
-                          aria-hidden="true"
-                        >
-                          {selected && <Check className="h-2.5 w-2.5" />}
-                        </span>
-                        <span className="text-[12.5px] font-semibold text-[var(--ink)]">
-                          {t.categories[cat.value]}
-                        </span>
-                        {cat.aiSupported && (
-                          <span className="ml-auto border border-[var(--press)] px-1 py-px text-[8.5px] font-bold tracking-[0.06em] text-[var(--press)] uppercase">
-                            {t.reportNew.aiOptionBadge}
-                          </span>
-                        )}
-                      </span>
-                      <span className="pl-5 text-[12px] leading-relaxed text-[var(--ink-3)]">
-                        {t.categoryDescriptions[cat.value]}
-                      </span>
-                    </button>
-                  );
-                })}
+                      aria-hidden="true"
+                    />
+                    {t.reportNew.modeManualLabel}
+                  </span>
+                  <span
+                    className={cn(
+                      "pl-5.5 text-[12px]",
+                      detectionMode === "manual" ? "text-[var(--paper)]/75" : "text-[var(--ink-3)]"
+                    )}
+                  >
+                    {t.reportNew.modeManualDesc}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={detectionMode === "ai"}
+                  onClick={() => {
+                    setDetectionMode("ai");
+                    if (file && aiScreeningEnabled && token && !detection && !detecting) {
+                      void runDetection(file, true);
+                    }
+                  }}
+                  className={cn(
+                    "flex flex-col items-start gap-0.5 border-l border-[var(--rule-2)] px-3.5 py-2.5 text-left transition-colors",
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                    detectionMode === "ai"
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "bg-[var(--sheet)] text-[var(--ink)] hover:bg-[var(--paper)]"
+                  )}
+                >
+                  <span className="flex items-center gap-2 text-[12.5px] font-semibold">
+                    <Cpu
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        detectionMode === "ai" ? "text-[var(--press)]" : "opacity-60"
+                      )}
+                      aria-hidden="true"
+                    />
+                    {t.reportNew.modeAiLabel}
+                  </span>
+                  <span
+                    className={cn(
+                      "pl-5.5 text-[12px]",
+                      detectionMode === "ai" ? "text-[var(--paper)]/75" : "text-[var(--ink-3)]"
+                    )}
+                  >
+                    {t.reportNew.modeAiDesc}
+                  </span>
+                </button>
               </div>
-              {!selectedCategory.aiSupported && (
-                <p className="border-l-2 border-[var(--rule-2)] pl-2.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
-                  {t.reportNew.manualModePrefix}{" "}
-                  <strong className="text-[var(--ink)]">{t.categories[selectedCategory.value]}</strong>{" "}
-                  {t.reportNew.manualModeSuffix}
-                </p>
+
+              {detectionMode === "manual" ? (
+                <>
+                  <div className="grid gap-px border border-[var(--rule)] bg-[var(--rule)] sm:grid-cols-2">
+                    {ISSUE_CATEGORIES.map((cat) => {
+                      const selected = issueType === cat.value;
+                      return (
+                        <button
+                          key={cat.value}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setIssueType(cat.value);
+                            setCategorySource("citizen");
+                          }}
+                          className={cn(
+                            "flex flex-col items-start gap-1 p-3 text-left transition-colors",
+                            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                            "last:sm:col-span-2",
+                            selected
+                              ? "border-l-2 border-l-[var(--press)] bg-[var(--press-wash)]"
+                              : "bg-[var(--sheet)] hover:bg-[var(--paper)]"
+                          )}
+                        >
+                          <span className="flex w-full items-center gap-2">
+                            <span
+                              className={cn(
+                                "flex h-3.5 w-3.5 shrink-0 items-center justify-center border",
+                                selected
+                                  ? "border-[var(--press)] bg-[var(--press)] text-white"
+                                  : "border-[var(--rule-2)]"
+                              )}
+                              aria-hidden="true"
+                            >
+                              {selected && <Check className="h-2.5 w-2.5" />}
+                            </span>
+                            <span className="text-[12.5px] font-semibold text-[var(--ink)]">
+                              {t.categories[cat.value]}
+                            </span>
+                          </span>
+                          <span className="pl-5.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                            {t.categoryDescriptions[cat.value]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!selectedCategory.aiSupported && (
+                    <p className="border-l-2 border-[var(--rule-2)] pl-2.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
+                      {t.reportNew.manualModePrefix}{" "}
+                      <strong className="text-[var(--ink)]">{t.categories[selectedCategory.value]}</strong>{" "}
+                      {t.reportNew.manualModeSuffix}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <div className="border border-[var(--rule)] bg-[var(--paper)] p-3.5">
+                  {!aiScreeningEnabled ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--active)]">
+                      <span>{t.reportNew.aiAutoDetectUnavailable}</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setDetectionMode("manual");
+                          setCategorySource("citizen");
+                        }}
+                      >
+                        {t.reportNew.overrideManually}
+                      </Button>
+                    </div>
+                  ) : detecting ? (
+                    <div className="flex items-center gap-2.5 text-[12.5px] font-medium text-[var(--ink)]">
+                      <Cpu className="h-4 w-4 animate-pulse text-[var(--press)]" aria-hidden="true" />
+                      <span>{t.reportNew.aiAnalyzingPhoto}</span>
+                    </div>
+                  ) : detection?.suggested_issue_type ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[12px] text-[var(--ink-3)]">
+                            {t.reportNew.aiDetectedCategoryLabel}
+                          </span>
+                          <IssueTypeBadge issueType={issueType} />
+                          <span className="border border-[var(--verified)] bg-[var(--verified-wash)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--verified)]">
+                            {t.reportNew.aiAutoDetectedBadge}
+                          </span>
+                        </div>
+                        <p className="text-[12px] text-[var(--ink-3)]">
+                          {t.categoryDescriptions[issueType]}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setDetectionMode("manual");
+                          setCategorySource("citizen");
+                        }}
+                      >
+                        {t.reportNew.overrideManually}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="max-w-[52ch] text-[12.5px] leading-relaxed text-[var(--ink-2)]">
+                        {t.reportNew.aiAutoDetectNotice}
+                      </p>
+                      {file && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void runDetection(file, true)}
+                        >
+                          <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.reportNew.runAiButton}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </section>
 
@@ -784,7 +953,10 @@ function NewReportContent() {
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => setIssueType(detection.suggested_issue_type!)}
+                            onClick={() => {
+                              setIssueType(detection.suggested_issue_type!);
+                              setCategorySource("ai_detected");
+                            }}
                           >
                             {t.categories[detection.suggested_issue_type]}
                           </Button>
