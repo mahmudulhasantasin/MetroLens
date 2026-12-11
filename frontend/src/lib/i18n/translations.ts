@@ -169,6 +169,10 @@ export interface TranslationBundle {
     aiAnalyzingPhoto: string;
     aiDetectedCategoryLabel: string;
     overrideManually: string;
+    categoryToggleHint: string;
+    customProblemLabel: string;
+    customProblemPlaceholder: string;
+    customProblemRequiredError: string;
     photoLabel: string;
     choosePhoto: string;
     takePhoto: string;
@@ -533,6 +537,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       aiAnalyzingPhoto: "Analyzing photo with AI to detect hazard type...",
       aiDetectedCategoryLabel: "Detected category:",
       overrideManually: "Change manually",
+      categoryToggleHint: "Click to choose from all 7 categories",
+      customProblemLabel: "Specify Custom Problem",
+      customProblemPlaceholder: "e.g., Broken drainage cover, fallen tree branch, exposed electric pole",
+      customProblemRequiredError: "Please specify your custom problem title (at least 3 characters).",
       photoLabel: "Supporting Photo (JPEG, PNG, WebP ≤ 5 MB)",
       choosePhoto: "Choose road hazard photo",
       takePhoto: "Take Photo with Camera",
@@ -902,6 +910,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       aiAnalyzingPhoto: "সমস্যার ধরন শনাক্ত করতে AI দিয়ে ছবি বিশ্লেষণ হচ্ছে...",
       aiDetectedCategoryLabel: "শনাক্তকৃত ধরন:",
       overrideManually: "ম্যানুয়ালি পরিবর্তন করুন",
+      categoryToggleHint: "সবগুলো ধরন দেখতে ক্লিক করুন",
+      customProblemLabel: "কাস্টম সমস্যার নাম লিখুন",
+      customProblemPlaceholder: "যেমন: ভাঙা ড্রেনের ঢাকনা, রাস্তায় গাছ পড়ে যাওয়া, ঝুঁকিপূর্ণ বৈদ্যুতিক খুঁটি",
+      customProblemRequiredError: "অনুগ্রহ করে কাস্টম সমস্যার নাম লিখুন (কমপক্ষে ৩ অক্ষর)।",
       photoLabel: "সহায়ক ছবি (JPEG, PNG, WebP ≤ ৫ MB)",
       choosePhoto: "রাস্তার সমস্যার ছবি নির্বাচন করুন",
       takePhoto: "ক্যামেরা দিয়ে ছবি তুলুন",

@@ -11,6 +11,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Cpu,
   Crosshair,
@@ -130,7 +131,9 @@ function NewReportContent() {
   const [step, setStep] = useState<"edit" | "preview" | "confirmed">("edit");
   const [detectionMode, setDetectionMode] = useState<"manual" | "ai">("manual");
   const [categorySource, setCategorySource] = useState<"citizen" | "ai_detected">("citizen");
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [issueType, setIssueType] = useState<IssueType>("pothole");
+  const [customProblemTitle, setCustomProblemTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
@@ -290,6 +293,10 @@ function NewReportContent() {
       setError(t.reportNew.confirmAiRequiredError);
       return false;
     }
+    if (issueType === "other" && customProblemTitle.trim().length < 3) {
+      setError(t.reportNew.customProblemRequiredError);
+      return false;
+    }
     if (latitude === null || longitude === null) {
       setError(t.reportNew.missingLocationError);
       return false;
@@ -315,10 +322,14 @@ function NewReportContent() {
     setError(null);
     setSubmitting(true);
     try {
+      const finalDescription =
+        issueType === "other" && customProblemTitle.trim()
+          ? `[${customProblemTitle.trim()}] ${description.trim()}`
+          : description.trim();
       const form = new FormData();
       form.append("file", file);
       form.append("issue_type", issueType);
-      form.append("description", description.trim());
+      form.append("description", finalDescription);
       if (areaName.trim()) {
         form.append("area_name", areaName.trim());
       }
@@ -359,7 +370,9 @@ function NewReportContent() {
     setStep("edit");
     setDetectionMode("manual");
     setCategorySource("citizen");
+    setCategoryMenuOpen(false);
     setIssueType("pothole");
+    setCustomProblemTitle("");
     setFile(null);
     setPreviewUrl(null);
     setDetection(null);
@@ -596,6 +609,11 @@ function NewReportContent() {
               </div>
               <div className="py-2.5">
                 <dt className="text-[var(--ink-3)]">{t.reportNew.descriptionHeading}</dt>
+                {issueType === "other" && customProblemTitle.trim() && (
+                  <dd className="mt-1 font-semibold text-[var(--ink)]">
+                    {customProblemTitle.trim()}
+                  </dd>
+                )}
                 <dd className="mt-1 whitespace-pre-wrap leading-relaxed text-[var(--ink)]">
                   {description.trim()}
                 </dd>
@@ -714,51 +732,115 @@ function NewReportContent() {
               </div>
 
               {detectionMode === "manual" ? (
-                <>
-                  <div className="grid gap-px border border-[var(--rule)] bg-[var(--rule)] sm:grid-cols-2">
-                    {ISSUE_CATEGORIES.map((cat) => {
-                      const selected = issueType === cat.value;
-                      return (
-                        <button
-                          key={cat.value}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => {
-                            setIssueType(cat.value);
-                            setCategorySource("citizen");
-                          }}
-                          className={cn(
-                            "flex flex-col items-start gap-1 p-3 text-left transition-colors",
-                            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
-                            "last:sm:col-span-2",
-                            selected
-                              ? "border-l-2 border-l-[var(--press)] bg-[var(--press-wash)]"
-                              : "bg-[var(--sheet)] hover:bg-[var(--paper)]"
-                          )}
-                        >
-                          <span className="flex w-full items-center gap-2">
-                            <span
+                <div className="space-y-3">
+                  <div>
+                    <button
+                      type="button"
+                      aria-expanded={categoryMenuOpen}
+                      onClick={() => setCategoryMenuOpen((open) => !open)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 border border-[var(--rule-2)] bg-[var(--sheet)] px-3.5 py-3 text-left transition-colors",
+                        "hover:bg-[var(--paper)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
+                        categoryMenuOpen && "border-[var(--ink)]"
+                      )}
+                    >
+                      <span className="min-w-0 space-y-0.5">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 w-2 shrink-0 bg-[var(--press)]" aria-hidden="true" />
+                          <span className="text-[13px] font-semibold text-[var(--ink)]">
+                            {t.categories[issueType]}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--ink-3)]">
+                            · {t.reportNew.categoryToggleHint}
+                          </span>
+                        </span>
+                        <span className="block pl-4 text-[12px] text-[var(--ink-3)]">
+                          {t.categoryDescriptions[issueType]}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 shrink-0 text-[var(--ink-2)] transition-transform duration-150",
+                          categoryMenuOpen && "rotate-180"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {categoryMenuOpen && (
+                      <div
+                        role="listbox"
+                        aria-label={t.reportNew.issueCategory}
+                        className="divide-y divide-[var(--rule)] border border-t-0 border-[var(--ink)] bg-[var(--sheet)]"
+                      >
+                        {ISSUE_CATEGORIES.map((cat) => {
+                          const selected = issueType === cat.value;
+                          return (
+                            <button
+                              key={cat.value}
+                              type="button"
+                              role="option"
+                              aria-selected={selected}
+                              onClick={() => {
+                                setIssueType(cat.value);
+                                setCategorySource("citizen");
+                                setCategoryMenuOpen(false);
+                              }}
                               className={cn(
-                                "flex h-3.5 w-3.5 shrink-0 items-center justify-center border",
+                                "flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors",
+                                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--press)]",
                                 selected
-                                  ? "border-[var(--press)] bg-[var(--press)] text-white"
-                                  : "border-[var(--rule-2)]"
+                                  ? "border-l-2 border-l-[var(--press)] bg-[var(--press-wash)]"
+                                  : "hover:bg-[var(--paper)]"
                               )}
-                              aria-hidden="true"
                             >
-                              {selected && <Check className="h-2.5 w-2.5" />}
-                            </span>
-                            <span className="text-[12.5px] font-semibold text-[var(--ink)]">
-                              {t.categories[cat.value]}
-                            </span>
-                          </span>
-                          <span className="pl-5.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
-                            {t.categoryDescriptions[cat.value]}
-                          </span>
-                        </button>
-                      );
-                    })}
+                              <span
+                                className={cn(
+                                  "mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center border",
+                                  selected
+                                    ? "border-[var(--press)] bg-[var(--press)] text-white"
+                                    : "border-[var(--rule-2)]"
+                                )}
+                                aria-hidden="true"
+                              >
+                                {selected && <Check className="h-2.5 w-2.5" />}
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block text-[12.5px] font-semibold text-[var(--ink)]">
+                                  {t.categories[cat.value]}
+                                </span>
+                                <span className="block text-[12px] leading-relaxed text-[var(--ink-3)]">
+                                  {t.categoryDescriptions[cat.value]}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
+
+                  {issueType === "other" && (
+                    <div className="border border-[var(--rule-2)] bg-[var(--paper)] p-3.5">
+                      <FormField
+                        id="custom-problem-title"
+                        label={t.reportNew.customProblemLabel}
+                        required
+                      >
+                        <Input
+                          id="custom-problem-title"
+                          type="text"
+                          required
+                          minLength={3}
+                          maxLength={120}
+                          value={customProblemTitle}
+                          onChange={(e) => setCustomProblemTitle(e.target.value)}
+                          placeholder={t.reportNew.customProblemPlaceholder}
+                        />
+                      </FormField>
+                    </div>
+                  )}
+
                   {!selectedCategory.aiSupported && (
                     <p className="border-l-2 border-[var(--rule-2)] pl-2.5 text-[12px] leading-relaxed text-[var(--ink-3)]">
                       {t.reportNew.manualModePrefix}{" "}
@@ -766,7 +848,7 @@ function NewReportContent() {
                       {t.reportNew.manualModeSuffix}
                     </p>
                   )}
-                </>
+                </div>
               ) : (
                 <div className="border border-[var(--rule)] bg-[var(--paper)] p-3.5">
                   {!aiScreeningEnabled ? (
