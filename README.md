@@ -282,12 +282,19 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 
-### 5. Optional: Seed Demo Data & Accounts
+### 5. Optional: Seed Demo Data & Test Credentials
 ```bash
 cd backend
 python scripts/seed_demo_reports.py --confirm
 ```
-This provisions `demo.citizen@metrolens.app` (role `citizen`) and `demo.admin@metrolens.app` (role `admin`) with `[DEMO]`-labeled sample records. You can optionally set `NEXT_PUBLIC_DEMO_*` in `frontend/.env.local` to enable one-click demo buttons on `/login`.
+This seeds 30 `[DEMO]`-labeled records across DNCC and DSCC (for heatmap/map/analytics testing) and provisions the two test accounts below:
+
+| Role | Email | Password | Login Tab |
+| :--- | :--- | :--- | :--- |
+| **Citizen** | `demo.citizen@metrolens.app` | `Citizen#171145da` | `Citizen` (`/dashboard`, `/report/new`) |
+| **Authority (Admin)** | `demo.admin@metrolens.app` | `Authority#c6a7cdc2` | `Authority` (`/admin`, `/admin/reports`) |
+
+To enable one-click demo login buttons on `/login`, set `NEXT_PUBLIC_DEMO_*` in `frontend/.env.local`.
 
 ---
 

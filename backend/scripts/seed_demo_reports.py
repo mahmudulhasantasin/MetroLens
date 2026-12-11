@@ -162,6 +162,8 @@ def _seed(db: Session, reporter_id: uuid.UUID, reviewer_id: uuid.UUID) -> int:
     now = datetime.now(timezone.utc)
     created = 0
     for entry in DEMO_REPORTS:
+        if db.get(Report, entry.report_id) is not None:
+            continue
         created_at = now - timedelta(hours=entry.hours_ago)
         reviewed_at = (
             None
@@ -323,10 +325,6 @@ def main(argv: list[str] | None = None) -> int:
             removed = _delete_demo_rows(db, admin_client=admin_client)
             print(f"\nRemoved {removed} demo report(s) and the demo-only identities.")
             return 0
-
-        # Clear any earlier seed first so re-runs stay idempotent (the demo
-        # profiles are deleted only when they no longer own reports).
-        _delete_demo_rows(db, admin_client=None)
 
         try:
             reporter_id, reviewer_id, notes = _resolve_identities(db, admin_client, args)

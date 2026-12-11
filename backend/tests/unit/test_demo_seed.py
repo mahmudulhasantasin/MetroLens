@@ -32,7 +32,7 @@ def test_demo_coordinates_fall_inside_dncc_or_dscc() -> None:
     assert codes == {"dncc", "dscc"}
     north = [e for e in DEMO_REPORTS if e.slug.startswith("dncc-")]
     south = [e for e in DEMO_REPORTS if e.slug.startswith("dscc-")]
-    assert len(north) == 3 and len(south) == 3
+    assert len(north) == 15 and len(south) == 15 and len(DEMO_REPORTS) == 30
     for entry in north:
         assert resolve_jurisdiction(entry.latitude, entry.longitude).code == "dncc"
     for entry in south:
